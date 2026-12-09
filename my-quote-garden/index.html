@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Quote Garden</title>
+<meta name="claude:search" content="A personal quote book app where you write down quotes as soon as you find them. It greets you by time of day with a morning, afternoon, evening or night prompt, and each quote can carry an emoji, a photo or a hand-drawn doodle. Saved quotes grow as flowers in a little garden and can be searched and filtered. Similar to a quote journal, gratitude diary or digital scrapbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, personal, gentle — a little diary you love opening
+   IDEA: a garden where every saved quote blooms as a flower
+   PICTURE: a live garden strip whose flowers grow with your quotes; the writing card is the hero
+   COLOUR+TYPE: leaf green dominant, sky by time of day, petal pink accent; Caveat for quotes, Nunito for UI
+   LAYOUT: one column — greeting, write card, garden, filters, quote cards */
+:root{color-scheme:light dark;--bg:light-dark(#f7faf5,#0f1a14);--card:light-dark(#fff,#17261d);--ink:light-dark(#1b2a21,#e9f2ea);--mut:light-dark(#5d6f63,#9fb3a5);--leaf:#2f7a4f;--leaf2:light-dark(#dcefe2,#1f3a2a);--pink:#ff5f8a;--sun:#ffc23c;--line:light-dark(#e2ebe4,#28402f);--sky:#bfe3ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-weight:700}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{position:relative;background:var(--sky);transition:background .6s;padding:26px max(4vw,14px) 0;overflow:hidden}
+.hero h1{margin:0 auto;max-width:760px;font:700 clamp(36px,7vw,52px)/1.05 Caveat,cursive;color:#14331f}
+.hero p{margin:4px auto 0;max-width:760px;color:#24402e;font-weight:600}
+.hero svg{display:block;width:100%;height:120px;margin-top:6px}
+.hero.night h1,.hero.night p{color:#f3f0ff}
+</style>
+<header class="hero" id="hero">
+  <h1>My Quote Garden</h1>
+  <p id="greet">Hello! 🌱</p>
+  <svg id="garden" viewBox="0 0 800 120" preserveAspectRatio="xMidYMax meet" aria-label="Your garden of quotes"></svg>
+</header>
+
+<style>
+.write{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-top:-14px;position:relative;box-shadow:0 10px 30px rgba(20,60,35,.10)}
+.write h2{margin:0 0 10px;font:700 30px/1.1 Caveat,cursive;color:var(--leaf)}
+textarea{width:100%;min-height:110px;border:1px dashed var(--line);border-radius:14px;padding:12px;background:transparent;font:600 24px/1.3 Caveat,cursive;resize:vertical}
+.by{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:transparent;font-size:16px}
+.emo{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.emo button{min-width:44px;padding:0;font-size:22px;border-radius:50%}
+.emo button[aria-pressed=true]{background:var(--leaf2);border-color:var(--leaf);transform:scale(1.1)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.save{background:var(--leaf);color:#fff;border-color:var(--leaf);margin-left:auto;padding:0 24px}
+.prev{margin-top:10px;position:relative;display:none}
+.prev img{max-width:100%;max-height:260px;border-radius:14px;display:block}
+.prev button{position:absolute;top:6px;right:6px;min-height:34px;padding:0 10px;font-size:13px}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+<main class="wrap">
+<section class="write" aria-label="Write a quote">
+  <h2 id="ask">What's your quote for today?</h2>
+  <textarea id="txt" placeholder="Write your quote here…"></textarea>
+  <input id="by" class="by" placeholder="Who said it? (optional)">
+  <div class="emo" id="emo" role="group" aria-label="Pick an emoji"></div>
+  <div class="tools">
+    <label><button type="button" id="photoBtn">Add photo</button><input type="file" id="photo" accept="image/*" hidden></label>
+    <button type="button" id="drawBtn">Draw on it</button>
+    <button type="button" class="save" id="save">Plant it 🌸</button>
+  </div>
+  <div class="prev" id="prev"><img id="prevImg" alt="Picture for this quote"><button type="button" id="rmImg">Remove</button></div>
+  <div class="note" id="status">Loading…</div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 14px;align-items:center}
+.bar h2{margin:0 auto 0 0;font:700 30px/1.1 Caveat,cursive}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chips button{flex:none;min-height:38px;border-radius:99px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font-size:16px;margin-bottom:14px}
+.list{display:grid;gap:14px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;position:relative}
+.q .e{font-size:30px;float:right;margin-left:8px}
+.q blockquote{margin:0;font:600 26px/1.25 Caveat,cursive;white-space:pre-wrap;overflow-wrap:anywhere}
+.q .who{margin-top:4px;color:var(--mut);font-weight:600}
+.q img{max-width:100%;border-radius:14px;margin-top:10px;display:block}
+.q .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}
+.q .meta span{white-space:nowrap}
+.q .meta .tag{background:var(--leaf2);color:var(--ink);border-radius:99px;padding:2px 10px}
+.q .act{margin-left:auto;display:flex;gap:6px}
+.q .act button{min-height:36px;font-size:13px;padding:0 12px}
+.empty{text-align:center;padding:30px 10px;color:var(--mut)}
+.empty b{display:block;font:700 28px Caveat,cursive;color:var(--ink)}
+</style>
+<div class="bar"><h2>My garden</h2><span id="count" class="note" style="margin:0"></span></div>
+<div class="chips" id="chips" role="group" aria-label="Filter by time"></div>
+<input id="q" class="search" type="search" placeholder="Search your quotes…" aria-label="Search quotes">
+<div class="list" id="list"></div>
+<div class="tools" style="margin-top:22px"><button type="button" id="bk">Backup my quotes</button><button type="button" id="rsBtn">Restore backup</button><input type="file" id="rs" accept=".json,application/json" hidden></div>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(10,25,15,.55);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+.modal.on{display:flex}
+.pad{background:var(--card);border-radius:20px;padding:14px;width:min(560px,100%);max-height:100%;overflow:auto}
+.pad h3{margin:0 0 8px;font:700 28px Caveat,cursive}
+.pad canvas{width:100%;aspect-ratio:1;border-radius:14px;border:1px solid var(--line);touch-action:none;background:#fff;display:block}
+.cols{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.cols button{width:40px;min-height:40px;padding:0;border-radius:50%;border:3px solid transparent}
+.cols button[aria-pressed=true]{border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row input[type=range]{flex:1;min-width:120px;accent-color:var(--pink)}
+.dlg p{margin:0 0 14px}
+</style>
+<div class="modal" id="drawM" role="dialog" aria-modal="true" aria-label="Drawing pad">
+  <div class="pad">
+    <h3>Doodle time ✏️</h3>
+    <canvas id="cv" width="800" height="800"></canvas>
+    <div class="cols" id="cols"></div>
+    <div class="row"><label for="size" class="note" style="margin:0">Brush</label><input type="range" id="size" min="2" max="40" value="8"><button type="button" id="undo">Undo</button><button type="button" id="clr">Clear</button></div>
+    <div class="row" style="margin-top:10px"><button type="button" id="cancelD">Cancel</button><button type="button" class="save" id="useD">Use drawing</button></div>
+  </div>
+</div>
+<div class="modal" id="askM" role="dialog" aria-modal="true" aria-label="Confirm">
+  <div class="pad dlg"><h3 id="askT">Remove this quote?</h3><p class="note" id="askP">This flower will leave your garden.</p>
+  <div class="row"><button type="button" id="askNo">Keep it</button><button type="button" class="save" id="askYes" style="background:var(--pink);border-color:var(--pink)">Remove</button></div></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EMO=['🌟','😊','🙏','❤️','🚀','🌸','🔥','💡','🌈','🦋','☀️','🌙','💪','✨'];
+const SLOTS={morning:{l:'Morning',sky:'linear-gradient(#ffe2a8,#cfeaff)',ask:"What's your quote for this morning?",hi:'Good morning! 🌅 A fresh day, a fresh thought.'},
+ afternoon:{l:'Afternoon',sky:'linear-gradient(#9fd6ff,#d9f1ff)',ask:"What's your quote for this afternoon?",hi:'Good afternoon! ☀️ Keep the energy going.'},
+ evening:{l:'Evening',sky:'linear-gradient(#ffb48a,#ffd9c2)',ask:"What's your quote for this evening?",hi:'Good evening! 🌇 What touched your heart today?'},
+ night:{l:'Night',sky:'linear-gradient(#24214f,#4b3f8a)',ask:"What's your quote for tonight?",hi:'Good night! 🌙 One last thought before sleep.'}};
+const slotOf=d=>{const h=d.getHours();return h>=5&&h<12?'morning':h<17&&h>=12?'afternoon':h<21&&h>=17?'evening':'night'};
+let quotes=[],filter='all',emoji='🌟',img=null,col=null,assets=null,mode='wait',editId=null;
+
+function setTime(){const s=slotOf(new Date()),S=SLOTS[s];$('hero').style.background=S.sky;$('hero').classList.toggle('night',s==='night');$('greet').textContent=S.hi;if(!editId)$('ask').textContent=S.ask}
+setTime();setInterval(setTime,60000);
+
+$('emo').innerHTML=EMO.map(e=>`<button type="button" aria-pressed="${e===emoji}" data-e="${e}">${e}</button>`).join('');
+$('emo').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;emoji=b.dataset.e;[...$('emo').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('chips').innerHTML=[['all','All'],...Object.entries(SLOTS).map(([k,v])=>[k,v.l]),['photo','With pictures']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${k==='all'}">${l}</button>`).join('');
+$('chips').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;filter=b.dataset.f;[...$('chips').children].forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
+$('q').oninput=render;
+
+/* garden picture */
+function drawGarden(){const W=Math.max(320,Math.round($('garden').clientWidth||800)),n=Math.min(quotes.length,Math.floor(W/18)),P=['#ff5f8a','#ffc23c','#b57bff','#ff8a3c','#4fb3ff','#ff7fb8'];let s=`<rect x="0" y="96" width="${W}" height="24" fill="#3f9a5e"/><path d="M0 98 Q${W/4} 84 ${W/2} 98 T${W} 98 V120 H0Z" fill="#2f7a4f"/>`;
+ for(let i=0;i<n;i++){const x=Math.round(20+((i*0.618034*(W-40))%(W-40))),h=30+((i*37)%40),c=P[i%P.length],y=98-h;s+=`<path d="M${x} 100 Q${x-4} ${y+h/2} ${x} ${y}" stroke="#2f7a4f" stroke-width="3" fill="none"/><ellipse cx="${x-7}" cy="${y+h/2}" rx="7" ry="3" fill="#3f9a5e"/>`;for(let k=0;k<5;k++){const a=k*72*Math.PI/180;s+=`<circle cx="${(x+Math.cos(a)*7).toFixed(1)}" cy="${(y+Math.sin(a)*7).toFixed(1)}" r="6" fill="${c}"/>`}s+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#fff3b0"/>`}
+ if(!n)s+=`<path d="M${W/2} 100 Q${W/2-4} 86 ${W/2} 76" stroke="#2f7a4f" stroke-width="3" fill="none"/><ellipse cx="${W/2-7}" cy="84" rx="8" ry="4" fill="#3f9a5e"/><ellipse cx="${W/2+7}" cy="80" rx="8" ry="4" fill="#3f9a5e"/>`;
+ const g=$('garden');g.setAttribute('viewBox',`0 0 ${W} 120`);g.innerHTML=s}
+new ResizeObserver(()=>drawGarden()).observe(document.getElementById('garden'));
+
+function fmt(t){const d=new Date(t);return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}
+function src(q){return q.imageId?'/_blob/'+encodeURIComponent(q.imageId):(q.imageData&&q.imageData.startsWith('data:image/')?q.imageData:'')}
+function render(){drawGarden();const term=$('q').value.trim().toLowerCase();
+ const list=quotes.filter(q=>(filter==='all'||(filter==='photo'?src(q):q.slot===filter))&&(!term||(q.text+' '+(q.by||'')).toLowerCase().includes(term))).sort((a,b)=>b.at-a.at);
+ $('count').textContent=quotes.length?`${quotes.length} flower${quotes.length>1?'s':''} blooming`:'';
+ if(!quotes.length){$('list').innerHTML='<div class="empty"><b>Your garden is waiting 🌱</b>Write your first quote above and watch it bloom.</div>';return}
+ if(!list.length){$('list').innerHTML='<div class="empty"><b>Nothing here yet</b>Try another filter or search word.</div>';return}
+ $('list').innerHTML=list.map(q=>{const im=src(q);return `<article class="q"><span class="e">${esc(q.emoji)}</span><blockquote>${esc(q.text)}</blockquote>${q.by?`<div class="who">— ${esc(q.by)}</div>`:''}${im?`<img src="${esc(im)}" alt="Picture with this quote" loading="lazy">`:''}<div class="meta"><span class="tag">${esc((SLOTS[q.slot]||{}).l||'')}</span><span>${esc(fmt(q.at))}</span><span class="act"><button type="button" data-copy="${esc(q.id)}">Copy</button><button type="button" data-edit="${esc(q.id)}">Edit</button><button type="button" data-del="${esc(q.id)}">Remove</button></span></div></article>`}).join('')}
+
+$('list').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.copy){const q=quotes.find(x=>x.id===b.dataset.copy);try{await navigator.clipboard.writeText(q.text+(q.by?' — '+q.by:''));b.textContent='Copied!'}catch(e){b.textContent='Copy failed'}setTimeout(()=>b.textContent='Copy',1500)}
+ if(b.dataset.edit){const q=quotes.find(x=>x.id===b.dataset.edit);editId=q.id;$('txt').value=q.text;$('by').value=q.by||'';emoji=q.emoji||'🌟';[...$('emo').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.e===emoji));setImg(src(q)?{keep:true,url:src(q),id:q.imageId,data:q.imageData}:null);$('ask').textContent='Edit your quote ✏️';$('save').textContent='Save changes';window.scrollTo({top:0,behavior:'smooth'});$('txt').focus()}
+ if(b.dataset.del){const ok=await askConfirm();if(ok)remove(b.dataset.del)}};
+
+/* confirm dialog */
+let askRes=null;function askConfirm(){$('askM').classList.add('on');return new Promise(r=>askRes=r)}
+$('askNo').onclick=()=>{$('askM').classList.remove('on');askRes&&askRes(false)};$('askYes').onclick=()=>{$('askM').classList.remove('on');askRes&&askRes(true)};
+
+/* image handling */
+function setImg(o){img=o;$('prev').style.display=o?'block':'none';if(o)$('prevImg').src=o.url}
+$('rmImg').onclick=()=>setImg(null);
+$('photoBtn').onclick=()=>$('photo').click();
+function shrink(source,max){const c=document.createElement('canvas'),r=Math.min(1,max/Math.max(source.width,source.height));c.width=Math.round(source.width*r);c.height=Math.round(source.height*r);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(source,0,0,c.width,c.height);return c}
+function loadImg(url){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url})}
+$('photo').onchange=async()=>{const f=$('photo').files[0];if(!f)return;try{const u=URL.createObjectURL(f),i=await loadImg(u);const c=shrink(i,1000);setImg({canvas:c,url:c.toDataURL('image/jpeg',.82)})}catch(e){status('That picture could not be opened. Try a JPG or PNG.')}$('photo').value=''};
+
+/* drawing pad */
+const cv=$('cv'),cx=cv.getContext('2d');let pen='#1b2a21',hist=[],drawing=false,base=null;
+const COLS=['#1b2a21','#ff5f8a','#ffc23c','#2f7a4f','#3c8dff','#8a4fff','#ff8a3c','#ffffff'];
+$('cols').innerHTML=COLS.map((c,i)=>`<button type="button" style="background:${c};${c==='#ffffff'?'box-shadow:inset 0 0 0 1px #ccc':''}" data-c="${c}" aria-label="Colour ${i+1}" aria-pressed="${i===0}"></button>`).join('');
+$('cols').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pen=b.dataset.c;[...$('cols').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+function wrapText(t){cx.fillStyle='#2b3a30';cx.font='700 54px Caveat, cursive';cx.textAlign='center';const words=t.split(/\s+/),lines=[];let l='';for(const w of words){const tr=l?l+' '+w:w;if(cx.measureText(tr).width>660&&l){lines.push(l);l=w}else l=tr}if(l)lines.push(l);const sh=lines.slice(0,9),y0=400-(sh.length-1)*31;sh.forEach((s,i)=>cx.fillText(s,400,y0+i*62))}
+async function paintBase(){cx.fillStyle='#fffdf7';cx.fillRect(0,0,800,800);if(img){try{const i=await loadImg(img.url);const r=Math.min(800/i.width,800/i.height),w=i.width*r,h=i.height*r;cx.drawImage(i,(800-w)/2,(800-h)/2,w,h)}catch(e){}}else if($('txt').value.trim())wrapText($('txt').value.trim());base=cx.getImageData(0,0,800,800)}
+$('drawBtn').onclick=async()=>{hist=[];await paintBase();$('drawM').classList.add('on')};
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*800/r.height]};
+cv.onpointerdown=e=>{drawing=true;cv.setPointerCapture(e.pointerId);hist.push(cx.getImageData(0,0,800,800));if(hist.length>25)hist.shift();const[x,y]=pt(e);cx.strokeStyle=pen;cx.lineWidth=+$('size').value*2;cx.lineCap=cx.lineJoin='round';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke()};
+cv.onpointermove=e=>{if(!drawing)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke()};
+cv.onpointerup=cv.onpointercancel=()=>drawing=false;
+$('undo').onclick=()=>{const h=hist.pop();if(h)cx.putImageData(h,0,0)};
+$('clr').onclick=()=>{hist.push(cx.getImageData(0,0,800,800));if(base)cx.putImageData(base,0,0)};
+$('cancelD').onclick=()=>$('drawM').classList.remove('on');
+$('useD').onclick=()=>{const c=shrink(cv,800);setImg({canvas:c,url:c.toDataURL('image/jpeg',.85)});$('drawM').classList.remove('on')};
+
+/* storage */
+function status(t){$('status').textContent=t}
+const LK='quoteGarden.v1';
+function localLoad(){try{quotes=JSON.parse(localStorage.getItem(LK)||'[]')}catch(e){quotes=[]}render()}
+function localSave(){try{localStorage.setItem(LK,JSON.stringify(quotes));return true}catch(e){status('This browser could not save. Try fewer or smaller pictures.');return false}}
+async function imageFields(){if(!img)return{imageId:null,imageData:null};if(img.keep)return{imageId:img.id||null,imageData:img.data||null};
+ const c=img.canvas;if(assets){try{const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));const a=await assets.upload(blob);return{imageId:a.id,imageData:null}}catch(e){}}
+ return{imageId:null,imageData:shrink(c,600).toDataURL('image/jpeg',.75)}}
+let busy=false;
+$('save').onclick=async()=>{const text=$('txt').value.trim();if(!text){status('Write your quote first 😊');$('txt').focus();return}if(busy)return;if(mode==='wait'){status('One moment, your garden is still loading…');return}
+ busy=true;$('save').disabled=true;status('Planting…');
+ try{const old=editId&&quotes.find(q=>q.id===editId);const now=Date.now();
+  const q={text,by:$('by').value.trim(),emoji,at:old?old.at:now,slot:old?old.slot:slotOf(new Date()),...(await imageFields())};
+  const id=editId||('q'+now.toString(36)+Math.random().toString(36).slice(2,6));
+  if(col){await col.doc(id).set(q)}else{const i=quotes.findIndex(x=>x.id===id);if(i>=0)quotes[i]={id,...q};else quotes.push({id,...q});if(!localSave())throw 0;render()}
+  status(old?'Updated ✨':'Planted! A new flower in your garden 🌸');resetForm()}
+ catch(e){status('Sorry, that did not save. Please try again 🙏')}
+ busy=false;$('save').disabled=false};
+function resetForm(){editId=null;$('txt').value='';$('by').value='';setImg(null);$('save').textContent='Plant it 🌸';setTime()}
+async function remove(id){try{if(col)await col.doc(id).delete();else{quotes=quotes.filter(q=>q.id!==id);localSave();render()}status('Removed.')}catch(e){status('Could not remove. Please try again.')}}
+
+const SEED=[{id:"qmxftsl0v9er5",at:1796802462319,by:"Krishna's Radha",emoji:"☀️",slot:"afternoon",text:"When you're heated up by GOD \nYou become FLEXIBLE for all the situation"},{id:"qmxftup01j7e4",at:1796802560785,by:"Krishna's Radha",emoji:"🙏",slot:"afternoon",text:"You may choose ANYONE \nBut god always chooses YOU"}];
+mode='local';
+try{if(localStorage.getItem(LK)===null)localStorage.setItem(LK,JSON.stringify(SEED))}catch(e){}
+localLoad();status('Your quotes are saved on this phone/browser. Use Backup now and then to keep a copy 🌿');
+$('bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(quotes)],{type:'application/json'}));a.download='my-quote-garden-backup.json';a.click();status('Backup downloaded ✅')};
+$('rsBtn').onclick=()=>$('rs').click();
+$('rs').onchange=async()=>{const f=$('rs').files[0];if(!f)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw 0;const ids=new Set(quotes.map(q=>q.id));let n=0;for(const q of arr){if(q&&q.id&&typeof q.text==='string'&&!ids.has(q.id)){quotes.push(q);n++}}localSave();render();status(n+' quote(s) restored 🌸')}catch(e){status('That backup file could not be read.')}$('rs').value=''};
+}
+</script>
+</body>
+</html>
