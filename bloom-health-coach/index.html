@@ -36,8 +36,8 @@ nav button[aria-selected=true]{background:#fff;color:var(--leaf)}
 main{padding:28px 0 70px}
 </style>
 <header><div class="w"><div><h1>Bloom Health Coach</h1><p>Hare Krishna, Dr. Preethi</p></div>
-<div class="row" id="top" hidden style="margin-bottom:14px"><a class="btn b" href="https://claude.ai/artifact/Y69XaSHLTQzShQtdspkhtw" target="_blank" rel="noopener">Make new plan in Claude</a><button class="btn b" id="out">Log out</button></div>
-<nav role="tablist" aria-label="Sections" id="nav" hidden><button role="tab" data-tab="clients">My clients</button><button role="tab" data-tab="following">Clients following</button><button role="tab" data-tab="transformation">Transformation</button></nav></div></header>
+<div class="row" id="top" hidden style="margin-bottom:14px"><button class="btn b" id="out">Log out</button></div>
+<nav role="tablist" aria-label="Sections" id="nav" hidden><button role="tab" data-tab="analyse">Analyse</button><button role="tab" data-tab="clients">My clients</button><button role="tab" data-tab="following">Clients following</button><button role="tab" data-tab="transformation">Transformation</button></nav></div></header>
 <main class="w">
 <div class="msg" id="sys" role="status" hidden></div>
 <section id="login" style="max-width:420px">
@@ -65,7 +65,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0}
 </style>
 <section id="analyse" role="tabpanel">
  <form id="form" autocomplete="off">
- <div class="two"><div><h2 id="ftitle">New client session</h2><p style="margin:6px 0 0">Change the client's details here. To make a new plan, use the Claude app.</p></div></div>
+ <div class="two"><div><h2 id="ftitle">New client session</h2><p style="margin:6px 0 0">Ask each question, fill the answer, then press the button. Empty answers are okay.</p></div><button class="btn b" type="button" id="copyq">Copy questions for WhatsApp</button></div>
  <div class="step"><h3>About the client</h3></div>
  <div class="ask">
   <label for="name">Name<small>What is your full name?</small><input id="name" required maxlength="80"></label>
@@ -92,7 +92,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0}
  <div class="ask">
   <fieldset class="full"><legend>Is any of this true? <small>Tap all that apply</small></legend><div class="chips" id="safety"></div></fieldset>
   <label for="meds">Medicines and supplements<small>What do you take, and for what?</small><textarea id="meds" maxlength="600"></textarea></label>
-  <label for="allergy">Food allergy or foods that do not suit<small>Milk, peanuts, wheat, others</small><textarea id="allergy" maxlength="300"></textarea></label>
+  <label for="allergy">Food allergy or foods that do not suit<small>Write the food name in English, like peanuts or milk</small><textarea id="allergy" maxlength="300"></textarea></label>
   <label for="history">Past illness, surgery or injury<small>What happened and when?</small><textarea id="history" maxlength="400"></textarea></label>
  </div>
  <div class="step"><h3>Food and daily life</h3></div>
@@ -110,7 +110,10 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0}
   <label for="hard">What is difficult for you?<small>Cravings, no time, family food, travel?</small><textarea id="hard" maxlength="400"></textarea></label>
  </div>
  <div id="flags"></div>
- <div class="row"><button class="btn" type="button" id="only">Save details</button><button class="btn b" type="button" id="clear">Cancel</button></div>
+ <label class="chips" id="seenwrap" hidden><span style="position:static;border-radius:12px;gap:10px"><input type="checkbox" id="seen" style="position:static;opacity:1;width:22px;height:22px;flex:none">I have told the client to see a doctor first, and the doctor is informed.</span></label>
+ <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0"><input type="checkbox" id="consent" style="width:22px;height:22px;flex:none;accent-color:var(--mid)"><span>The client agreed that I can save their details and food photos.</span></label>
+ <div class="row"><button class="btn" id="go" style="font-size:19px;padding:13px 28px">Analyse and make plan</button><button class="btn b" type="button" id="only" hidden>Save details only</button><button class="btn b" type="button" id="clear">Clear form</button></div>
+ <div class="msg" id="prog" role="status" hidden></div>
  </form>
 </section>
 <style>
@@ -144,6 +147,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:t
 <style>dialog{border:0;border-radius:20px;padding:24px;width:min(460px,calc(100vw - 30px));color:var(--ink);background:#fff}dialog::backdrop{background:#0b2d1bb0}dialog h3{margin-bottom:10px}dialog label{display:block;font-weight:600;margin-bottom:10px}</style>
 <dialog id="dlg"><h3 id="dh"></h3><div id="db"></div><div class="row"><button class="btn" id="dok">Okay</button><button class="btn b" id="dno">Cancel</button></div></dialog>
 <script src="jspdf.umd.min.js"></script>
+<script src="brain.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

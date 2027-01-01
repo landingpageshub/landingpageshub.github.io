@@ -39,9 +39,15 @@ function flags(o){
 }
 const need=o=>{const n=o.safety.includes('kid')?['veg']:['veg','protein'],t=o.problems.join();if((/High BP/.test(t)||+o.sys_>=130||+o.dia>=80)&&!(+o.sys_&&+o.sys_<90))n.push('lowsalt');if(/sugar|diabetes|PCOS/.test(t)||+o.fbs>=100||+o.hba>=5.7)n.push('nosugar');return n};
 function flagBox(f){return[f.u.length?el('div',{c:'msg bad'},el('h3',{style:'margin-bottom:6px;color:var(--red)'},'Doctor first'),ul(f.u)):null,f.d.length?el('div',{c:'msg'},el('h3',{style:'margin-bottom:6px'},'Keep in mind'),ul(f.d)):null].filter(Boolean)}
-function check(){const f=flags(read());$('flags').replaceChildren(...flagBox(f))}
-$('form').addEventListener('input',check);$('form').onsubmit=e=>e.preventDefault();
-$('clear').onclick=()=>{$('form').reset();editing=null;tab('clients')};
+function check(){const f=flags(read());$('flags').replaceChildren(...flagBox(f));$('seenwrap').hidden=!f.u.length;if(!f.u.length)$('seen').checked=false}
+$('form').addEventListener('input',()=>{check();save()});
+const save=()=>{try{sessionStorage.setItem('draft',JSON.stringify({o:read(),e:editing}))}catch(e){}};
+$('clear').onclick=()=>{$('form').reset();editing=null;$('ftitle').textContent='New client session';$('only').hidden=true;check();save()};
+$('copyq').onclick=async()=>{
+  const q=['Please answer these questions so that I can prepare your plan:',''];let n=1;
+  document.querySelectorAll('#form label[for],#form legend').forEach(l=>{if(l.getAttribute('for')==='lang')return;const sm=l.querySelector('small')?.textContent.trim()||'',t=l.firstChild.textContent.trim();q.push(`${n++}. ${t}${sm&&!/Tap all|added for you/.test(sm)?' ('+sm+')':''}`);if(l.tagName==='LEGEND')q.push('   '+(l.nextElementSibling.id==='problems'?PROB:SAFE.map(x=>x[1])).join(', '))});
+  copy(q.join('\n'),$('copyq'));
+};
 async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){const a=el('textarea',{rows:8});a.value=t;ask('Copy this text',a,null);a.select()}setTimeout(()=>b.textContent=o,1800)}
 
 /* database through the Supabase connector */
@@ -59,8 +65,9 @@ async function coach(a,p={}){
   }catch(e){if([400,401,403].includes(e.code)){bye();throw{code:'login'}}throw e}
 }
 const why=e=>e&&e.code==='login'?'Please log in again.':'Client storage did not answer. Check your internet and press Refresh. After a quiet week it may be sleeping: open Supabase and press Restore on "Bloom Health Clients".';
-function bye(){keepS(null);DATA=null;editing=view=null;$('form').reset();$('flags').replaceChildren();$('dlg').close();['clist','flist','tlist','plan'].forEach(i=>$(i).replaceChildren());[...TABS,'plan'].forEach(k=>$(k).hidden=true);$('nav').hidden=$('top').hidden=true;$('login').hidden=false}
-async function enter(){$('login').hidden=true;$('nav').hidden=$('top').hidden=false;$('le').hidden=true;tab(TABS.slice(1).includes(location.hash.slice(1))?location.hash.slice(1):'clients');await load()}
+function draft(){let d=null;try{d=JSON.parse(sessionStorage.getItem('draft'))}catch(e){}if(d&&d.o){fill(d.o);editing=d.e||null;if(editing){$('only').hidden=false;$('ftitle').textContent='Update '+d.o.name}}}
+function bye(all){keepS(null);DATA=null;view=null;if(all){try{sessionStorage.removeItem('draft')}catch(e){}editing=null;$('form').reset();$('flags').replaceChildren();prog('')}$('dlg').close();['clist','flist','tlist','plan'].forEach(i=>$(i).replaceChildren());[...TABS,'plan'].forEach(k=>$(k).hidden=true);$('nav').hidden=$('top').hidden=true;$('login').hidden=false}
+async function enter(){$('login').hidden=true;$('nav').hidden=$('top').hidden=false;$('le').hidden=true;tab(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'analyse');draft();await load()}
 let first1=false;
 $('sw').onclick=()=>{first1=!first1;$('cw').hidden=!first1;$('co').required=first1;$('lh').textContent=first1?'Create your password':'Log in';$('pl').textContent=first1?'New password (10 letters or more)':'Password';$('pw').autocomplete=first1?'new-password':'current-password';$('lb').textContent=first1?'Create and log in':'Log in';$('sw').textContent=first1?'I already have a password':'First time? Create password';$('le').hidden=true};
 $('lf').onsubmit=async ev=>{ev.preventDefault();$('lb').disabled=true;$('le').hidden=true;const email=$('em').value.trim(),password=$('pw').value;
@@ -68,11 +75,25 @@ $('lf').onsubmit=async ev=>{ev.preventDefault();$('lb').disabled=true;$('le').hi
     keepS(await post('auth/v1/token?grant_type=password',{email,password}));$('pw').value='';$('co').value='';await enter();
   }catch(e){$('le').hidden=false;$('le').textContent=e.why==='password'?'Please use 10 or more letters or numbers in the password.':e.why==='code'?'The email or setup code is not right, or the code was already used.':e.code===400?'Email or password is not right.':e.code===429?'Too many tries. Please wait a few minutes.':'It did not work. Please check your internet and try again.'}
   $('lb').disabled=false};
-$('out').onclick=async()=>{try{await fresh();await post('auth/v1/logout?scope=local',{},true)}catch(e){}bye()};
+$('out').onclick=async()=>{try{await fresh();await post('auth/v1/logout?scope=local',{},true)}catch(e){}bye(true)};
 async function load(){try{DATA=await coach('list');sysmsg('');render()}catch(e){console.error(e&&e.code,e&&e.message);sysmsg(why(e),true)}}
 document.querySelectorAll('[data-ref]').forEach(b=>b.onclick=async()=>{b.disabled=true;await load();b.disabled=false});
 
+const prog=(t,bad)=>{$('prog').hidden=!t;$('prog').className='msg'+(bad?' bad':'');$('prog').textContent=t||''};
 const SLOT={breakfast:'Breakfast',lunch:'Lunch',snack:'Evening snack',dinner:'Dinner'};
+let busy=false;
+$('form').onsubmit=async ev=>{
+  ev.preventDefault();if(busy)return;const o=read(),f=flags(o),no=Brain.stop(o);
+  if(f.u.length&&!$('seen').checked){$('flags').scrollIntoView({block:'center'});prog('This client needs a doctor first. Tick the box after you have told them.',true);return}
+  if(no){prog(no,true);return}
+  if(!$('consent').checked){prog('Please ask the client for permission and tick the box above.',true);return}
+  const m=Brain.make(o,f);if(m.error){prog(m.error,true);return}
+  busy=true;$('go').disabled=true;prog('Making and saving the plan.');
+  const n=need(o),rec={name:o.name,phone:tel(o.phone),lang:o.lang,intake:o,plan:{a:m.a,p:m.p,made:new Date().toISOString()},tracker:{meals:m.meals,need:n,bp:n.includes('lowsalt')||+o.sys_>0||o.safety.includes('bpm'),sugar:n.includes('nosugar')||o.safety.includes('dm')}};
+  if(editing)rec.id=editing;
+  try{const c=await coach('save',rec);prog('');$('clear').click();await load();if(DATA)open_(c.id)}catch(e){prog('The plan is not saved. Your answers are still here. '+why(e),true)}
+  busy=false;$('go').disabled=false;
+};
 $('only').onclick=async()=>{const o=read();if(!o.name||!editing)return;$('only').disabled=true;if(await act('save',{id:editing,name:o.name,phone:tel(o.phone),lang:o.lang,intake:o})){$('clear').click();tab('clients')}$('only').disabled=false};
 const tel=p=>{let d=p.replace(/\D/g,'').replace(/^0+/,'');return d.length===10?'91'+d:d};
 const shown=p=>p?'+'+p:'No number';
@@ -90,7 +111,7 @@ const td=(l,...x)=>el('td',{'data-l':l},...x),sec=(h,...k)=>el('div',{c:'sec'},e
 function open_(id){view=DATA.clients.find(c=>c.id===id);showPlan(view)}
 function showPlan(c){
   const a=c.plan.a,p=c.plan.p,o=c.intake,b=bmi(o),f=flags(o);
-  if(!p){sysmsg('This client has no plan yet. Please make it in the Claude app.',true);return}
+  if(!p){sysmsg('This client has no plan yet. Press Edit and make the plan.',true);return}
   const nums=[['BMI',b&&b.toFixed(1)],['BP',o.sys_&&o.dia&&o.sys_+'/'+o.dia],['Fasting sugar',o.fbs],['After food',o.pps],['HbA1c',o.hba&&o.hba+'%'],['Waist',o.waist&&o.waist+' cm']].filter(x=>x[1]);
   const pdf=el('button',{c:'btn',on:()=>makePdf(c,pdf)},'Download client PDF');
   $('plan').replaceChildren(
@@ -147,7 +168,7 @@ $('dok').onclick=()=>{$('dlg').close();dres&&dres(true);dres=null};$('dno').oncl
 const act=async(a,p)=>{try{await coach(a,p);await load();return true}catch(e){sysmsg(why(e),true);scrollTo(0,0);return false}};
 
 /* lists */
-const empty=t=>el('div',{c:'hero'},el('p',{},t),el('a',{c:'btn',href:'https://claude.ai/artifact/Y69XaSHLTQzShQtdspkhtw',target:'_blank',rel:'noopener'},'Add a client in the Claude app'));
+const empty=t=>el('div',{c:'hero'},el('p',{},t),el('button',{c:'btn',on:()=>tab('analyse')},'Add a client'));
 const dayName=(d,t)=>{const x=new Date(d+'T00:00'),n=Math.round((new Date(t+'T00:00')-x)/864e5);return n===0?'Today':n===1?'Yesterday':x.toLocaleDateString('en-IN',{day:'numeric',month:'short',weekday:'short'})};
 const MISS={veg:'vegetables',protein:'protein',lowsalt:'low salt',nosugar:'no sugar'},FEEL=['','Very low','Low','Okay','Good','Great'];
 const sharedToday=c=>c.meals.some(m=>m.day===DATA.today)||c.days.some(d=>d.day===DATA.today&&!d.by_coach);
@@ -162,7 +183,7 @@ function render(){
   $('tlist').replaceChildren(...(L.length?L.map(trans):[empty('Progress will show here after you add a client.')]));
 }
 $('find').oninput=()=>DATA&&render();
-function edit(c){fill(c.intake);$('phone').value=c.phone?shown(c.phone):'';$('lang').value=c.lang;editing=c.id;$('ftitle').textContent='Update '+c.name;tab('analyse');scrollTo(0,0)}
+function edit(c){fill(c.intake);$('phone').value=c.phone?shown(c.phone):'';$('lang').value=c.lang;editing=c.id;$('only').hidden=false;$('ftitle').textContent='Update '+c.name;$('consent').checked=false;tab('analyse');scrollTo(0,0)}
 async function remove(c){if(await ask('Delete '+c.name+'?',el('p',{},'The plan, photos and all daily entries will be deleted forever. This cannot be undone.'),true,'Delete forever'))act('remove',{id:c.id})}
 function follow(c){
   const on=sharedToday(c),days=[...new Set([...c.meals.map(m=>m.day),...c.days.filter(d=>!d.by_coach).map(d=>d.day)])].sort().reverse(),slots=Object.keys(SLOT);
@@ -200,8 +221,8 @@ async function reading(c){
 /* tabs */
 const TABS=['analyse','clients','following','transformation'];
 function tab(t){[...TABS,'plan'].forEach(k=>$(k).hidden=k!==t);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(t==='plan'?'clients':t)));if(TABS.includes(t))try{history.replaceState(null,'','#'+t)}catch(e){}}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);load()});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ses&&TABS.slice(1).includes(h))tab(h)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.dataset.tab!=='analyse')load()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ses&&TABS.includes(h))tab(h)});
 ses?enter():bye();
 setInterval(()=>{if(!document.hidden&&DATA&&!$('dlg').open&&($('analyse').hidden&&$('plan').hidden)&&!document.querySelector('.pics:not([hidden])')&&document.activeElement!==$('find'))load()},180000);
 }
