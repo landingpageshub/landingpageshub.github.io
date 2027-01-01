@@ -77,8 +77,9 @@ window.Brain = (() => {
     if(+o.age<18)return'This app is for adults above 18. Please guide the parents to a children\'s doctor.';
     return''
   }
-  function make(o,f){
-    const S=k=>o.safety.includes(k),kid=S('kid'),n=first(o),b=+o.weight/Math.pow(+o.height/100,2),thin=b<18.5,day=o.today||'',sy=+o.sys_,di=+o.dia,fb=+o.fbs,pp=+o.pps,hb=+o.hba;
+  // problems the client shared, plus what the readings show
+  function problems(o){
+    const S=k=>o.safety.includes(k),b=+o.weight/Math.pow(+o.height/100,2),thin=b<18.5,sy=+o.sys_,di=+o.dia,fb=+o.fbs,pp=+o.pps,hb=+o.hba;
     let pr=o.problems.slice();const add=x=>pr.includes(x)||pr.push(x);
     if((sy>=130||di>=80)&&!(sy&&sy<90))add('High BP');
     if(fb>=126||pp>=200||hb>=6.5){if(!pr.includes('Pre-diabetes'))add('High sugar / diabetes')}else if((fb>=100||hb>=5.7)&&!pr.includes('High sugar / diabetes'))add('Pre-diabetes');
@@ -86,6 +87,11 @@ window.Brain = (() => {
     if(thin)pr=pr.filter(x=>x!=='Weight gain / belly fat');
     const lowBP=pr.includes('Low BP')||(sy&&sy<90);if(lowBP)pr=pr.filter(x=>x!=='High BP');
     if(!pr.length)pr=['Low energy'];
+    return pr
+  }
+  function make(o,f){
+    const S=k=>o.safety.includes(k),kid=S('kid'),n=first(o),b=+o.weight/Math.pow(+o.height/100,2),thin=b<18.5,day=o.today||'',sy=+o.sys_,di=+o.dia,fb=+o.fbs,pp=+o.pps,hb=+o.hba;
+    const pr=problems(o),lowBP=pr.includes('Low BP')||(sy&&sy<90);
     const bp=pr.includes('High BP'),su=pr.some(x=>/sugar|diabetes|PCOS/.test(x));
     // allergy filter: known groups, plus any food word the coach typed
     const al=o.allergy||'',g=Object.values(GROUP).filter(x=>has(x[0],al)).map(x=>x[1]);
@@ -153,5 +159,5 @@ window.Brain = (() => {
     if(lowBP)p.doctor.unshift('You feel dizzy often or you faint.');
     return{a,p,meals:tr}
   }
-  return{make,stop};
+  return{make,stop,problems};
 })();

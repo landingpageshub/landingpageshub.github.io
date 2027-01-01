@@ -126,7 +126,7 @@ function showPlan(c){
   const nums=[['BMI',b&&b.toFixed(1)],['BP',o.sys_&&o.dia&&o.sys_+'/'+o.dia],['Fasting sugar',o.fbs],['After food',o.pps],['HbA1c',o.hba&&o.hba+'%'],['Waist',o.waist&&o.waist+' cm']].filter(x=>x[1]);
   const pdf=el('button',{c:'btn',on:()=>makePdf(c,pdf)},'Download client PDF');
   $('plan').replaceChildren(
-   el('div',{c:'row'},el('button',{c:'btn b',on:()=>tab('clients')},'Back to my clients'),pdf),
+   el('div',{c:'row'},el('button',{c:'btn b',on:()=>tab('clients')},'Back to my clients'),pdf,pptBtn(c,'btn b')),
    el('div',{c:'hero'},el('h2',{},c.name+(c.no?' (Client '+c.no+')':'')),el('p',{style:'margin-top:8px'},a.summary||''),el('div',{c:'big3'},nums.map(n=>el('div',{},el('b',{},String(n[1])),n[0])))),
    ...flagBox(f),
    sec('What is happening in the body',el('div',{c:'grid'},(a.body||[]).map(x=>el('div',{},el('h3',{style:'margin-bottom:6px'},x.problem),el('p',{},x.inside),x.link?el('p',{},x.link):null)))),
@@ -143,7 +143,15 @@ function showPlan(c){
   );
   tab('plan');scrollTo(0,0);
 }
-const pdfRow=c=>{const b=el('button',{c:'btn',on:()=>makePdf(c,b)},'Download client PDF');return b};
+const pdfRow=c=>{const b=el('button',{c:'btn',on:()=>makePdf(c,b)},'Download client PDF');return el('div',{c:'row'},b,pptBtn(c,'btn b'))};
+const pptBtn=(c,k)=>{const b=el('button',{c:k,on:()=>makePpt(c,b)},'Download PPT to present');return b};
+let lib=null;const getLib=()=>lib||(lib=new Promise((a,b)=>{const s=el('script',{src:'pptxgen.bundle.js'});s.onload=a;s.onerror=()=>{lib=null;b(Error('lib'))};document.head.append(s)}));
+async function makePpt(c,btn){
+  const keep=btn.textContent;btn.disabled=true;btn.textContent='Making PPT';
+  try{await getLib();const blob=await Deck.make(c,flags(c.intake),c.token&&!noTrack(c)?url(c):'');
+    const nm=c.name.replace(/[^A-Za-z0-9 ]/g,'').trim()||'Client '+(c.no||''),l=el('a',{href:URL.createObjectURL(blob),download:`Health Presentation ${nm}.pptx`});l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000);btn.textContent='PPT saved'}
+  catch(e){console.error(e);btn.textContent='PPT did not save. Try again'}
+  btn.disabled=false;setTimeout(()=>btn.textContent=keep,3000)}
 const linkRow=c=>{const b=el('button',{c:'btn b',on:()=>copy(url(c),b)},'Copy link');return el('div',{c:'row'},el('a',{c:'btn',href:wa(c,INV[c.lang](c)),target:'_blank',rel:'noopener'},'Send link on WhatsApp'),b)};
 
 /* PDF: simple English */
