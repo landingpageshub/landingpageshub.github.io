@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloom Health Coach</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://uwcglsiifjkfmhzefuci.supabase.co; base-uri 'none'; form-action 'none'">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&family=Anek+Kannada:wght@400;600&family=Anek+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--leaf:#0f5132;--mid:#23793f;--pale:#e3f4e1;--line:#bfdcc1;--ink:#12301f;--soft:#456350;--sun:#ffc93c;--red:#b3361b;--redbg:#ffe6df}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:16px/1.5 "Anek Latin","Anek Kannada","Anek Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}h1{font-size:34px}h2{font-size:25px}h3{font-size:19px}
+p{margin:0 0 10px;max-width:70ch}ul,ol{margin:0 0 12px;padding-left:22px}li{margin:5px 0;max-width:70ch}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.w{max-width:1120px;margin:auto;padding-inline:max(18px,env(safe-area-inset-left,0px))}
+.btn{background:var(--mid);color:#fff;border:0;border-radius:12px;padding:10px 18px;min-height:46px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.b{background:#fff;color:var(--leaf);box-shadow:inset 0 0 0 1.5px var(--mid)}.btn.r{background:#fff;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}.btn[disabled]{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.msg{background:var(--pale);border-radius:12px;padding:12px 16px;margin:14px 0}.msg.bad{background:var(--redbg)}[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--leaf);color:#fff;padding:20px 0 0}
+header .w{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 28px}
+header p{color:#cfeed4;margin:4px 0 16px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;color:#fff;border:0;border-radius:14px 14px 0 0;padding:12px 16px;min-height:48px;font-weight:600;white-space:nowrap;flex:none}
+nav button[aria-selected=true]{background:#fff;color:var(--leaf)}
+main{padding:28px 0 70px}
+</style>
+<header><div class="w"><div><h1>Bloom Health Coach</h1><p>Hare Krishna, Dr. Preethi</p></div>
+<div class="row" id="top" hidden style="margin-bottom:14px"><a class="btn b" href="https://claude.ai/artifact/Y69XaSHLTQzShQtdspkhtw" target="_blank" rel="noopener">Make new plan in Claude</a><button class="btn b" id="out">Log out</button></div>
+<nav role="tablist" aria-label="Sections" id="nav" hidden><button role="tab" data-tab="clients">My clients</button><button role="tab" data-tab="following">Clients following</button><button role="tab" data-tab="transformation">Transformation</button></nav></div></header>
+<main class="w">
+<div class="msg" id="sys" role="status" hidden></div>
+<section id="login" style="max-width:420px">
+ <form id="lf"><h2 id="lh">Log in</h2><p style="margin-top:8px" id="lp">Only Dr. Preethi can open this app.</p>
+ <p><label for="em"><b>Email</b></label><input id="em" type="email" autocomplete="username" required></p>
+ <p><label for="pw"><b id="pl">Password</b></label><input id="pw" type="password" autocomplete="current-password" required></p>
+ <p id="cw" hidden><label for="co"><b>One-time setup code</b></label><input id="co" autocomplete="off" autocapitalize="characters"></p>
+ <div class="row"><button class="btn" id="lb">Log in</button><button class="btn b" type="button" id="sw">First time? Create password</button></div>
+ <p class="msg bad" id="le" role="alert" hidden></p></form>
+</section>
+<style>
+.ask{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px 18px;margin:14px 0 30px}
+.ask label,.ask fieldset{display:block;font-weight:600}.ask .full{grid-column:1/-1}
+.ask small{display:block;font-weight:400;color:var(--soft);font-size:14px;line-height:1.35;margin:1px 0 5px}
+input:not([type=checkbox]),select,textarea{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;min-height:46px;font-size:16px;font-weight:400}
+textarea{min-height:76px;resize:vertical}
+fieldset{border:0;padding:0;margin:0}legend{padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips label{position:relative;font-weight:500}.chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:6px 15px;border:1.5px solid var(--line);border-radius:99px;background:#fff}
+.chips input:checked+span{background:var(--mid);color:#fff;border-color:var(--mid)}.chips input:focus-visible+span{outline:3px solid var(--sun);outline-offset:2px}
+.step{border-top:2px solid var(--leaf);padding-top:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr)auto;gap:12px;align-items:center;margin-bottom:22px}
+@media(max-width:620px){.two{grid-template-columns:1fr}}
+</style>
+<section id="analyse" role="tabpanel">
+ <form id="form" autocomplete="off">
+ <div class="two"><div><h2 id="ftitle">New client session</h2><p style="margin:6px 0 0">Change the client's details here. To make a new plan, use the Claude app.</p></div></div>
+ <div class="step"><h3>About the client</h3></div>
+ <div class="ask">
+  <label for="name">Name<small>What is your full name?</small><input id="name" required maxlength="80"></label>
+  <label for="phone">WhatsApp number<small>10 digits, +91 is added for you</small><input id="phone" inputmode="tel" maxlength="16"></label>
+  <label for="age">Age<small>How old are you?</small><input id="age" type="number" min="1" max="110" required></label>
+  <label for="sex">Gender<small>&nbsp;</small><select id="sex"><option>Female</option><option>Male</option><option>Other</option></select></label>
+  <label for="height">Height (cm)<small>5 feet = 152 cm, 1 inch = 2.5 cm</small><input id="height" type="number" step="any" min="80" max="230" required></label>
+  <label for="weight">Weight (kg)<small>What is your weight now?</small><input id="weight" type="number" step="any" min="20" max="300" required></label>
+  <label for="waist">Waist (cm)<small>Measure at the navel</small><input id="waist" type="number" step="any" min="30" max="250"></label>
+  <label for="lang">Client's language<small>For the daily link and reminders</small><select id="lang"><option value="kn">Kannada</option><option value="hi">Hindi</option><option value="en">English</option></select></label>
+ </div>
+ <div class="step"><h3>Health problems</h3></div>
+ <div class="ask">
+  <fieldset class="full"><legend>What problems do you have? <small>Tap all that apply</small></legend><div class="chips" id="problems"></div></fieldset>
+  <label for="other" class="full">Any other problem?<small>Since when do you have these problems?</small><input id="other" maxlength="300"></label>
+  <label for="sys_">BP upper number<small>Last reading, like 140</small><input id="sys_" type="number" min="50" max="300"></label>
+  <label for="dia">BP lower number<small>Last reading, like 90</small><input id="dia" type="number" min="30" max="200"></label>
+  <label for="fbs">Fasting sugar (mg/dL)<small>Empty stomach</small><input id="fbs" type="number" min="20" max="900"></label>
+  <label for="pps">Sugar after food (mg/dL)<small>2 hours after a meal</small><input id="pps" type="number" min="20" max="900"></label>
+  <label for="hba">HbA1c (%)<small>3-month sugar average</small><input id="hba" type="number" step="any" min="3" max="20"></label>
+  <label for="labs">Other report values<small>TSH, cholesterol, B12, vitamin D, Hb</small><input id="labs" maxlength="400"></label>
+ </div>
+ <div class="step"><h3>Safety check (please always ask)</h3></div>
+ <div class="ask">
+  <fieldset class="full"><legend>Is any of this true? <small>Tap all that apply</small></legend><div class="chips" id="safety"></div></fieldset>
+  <label for="meds">Medicines and supplements<small>What do you take, and for what?</small><textarea id="meds" maxlength="600"></textarea></label>
+  <label for="allergy">Food allergy or foods that do not suit<small>Milk, peanuts, wheat, others</small><textarea id="allergy" maxlength="300"></textarea></label>
+  <label for="history">Past illness, surgery or injury<small>What happened and when?</small><textarea id="history" maxlength="400"></textarea></label>
+ </div>
+ <div class="step"><h3>Food and daily life</h3></div>
+ <div class="ask">
+  <label for="diet">Food type<small>What do you eat?</small><select id="diet"><option>Vegetarian</option><option>Eggetarian</option><option>Non-vegetarian</option><option>Vegan</option><option>Jain / no onion garlic</option><option>Satvik vegetarian / no onion garlic</option></select></label>
+  <label for="region">Food style at home<small>Karnataka, North Indian, Gujarati...</small><input id="region" maxlength="80"></label>
+  <label for="today" class="full">What do you eat in a normal day?<small>Breakfast, lunch, snacks, dinner, tea or coffee, with time</small><textarea id="today" maxlength="1200"></textarea></label>
+  <label for="water">Water per day<small>How many glasses?</small><input id="water" maxlength="60"></label>
+  <label for="sleep">Sleep<small>What time do you sleep and wake up?</small><input id="sleep" maxlength="120"></label>
+  <label for="stress">Stress (1 to 5)<small>5 means very high</small><select id="stress"><option value="">Not asked</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <label for="energy">Energy (1 to 5)<small>5 means very good</small><select id="energy"><option value="">Not asked</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <label for="move">Exercise and activity<small>Walking, yoga, gym, sitting work?</small><input id="move" maxlength="200"></label>
+  <label for="work">Work and family routine<small>What is your job? Who cooks at home?</small><input id="work" maxlength="200"></label>
+  <label for="goal">Goal<small>How do you want to feel in 30 and 90 days?</small><textarea id="goal" maxlength="400"></textarea></label>
+  <label for="hard">What is difficult for you?<small>Cravings, no time, family food, travel?</small><textarea id="hard" maxlength="400"></textarea></label>
+ </div>
+ <div id="flags"></div>
+ <div class="row"><button class="btn" type="button" id="only">Save details</button><button class="btn b" type="button" id="clear">Cancel</button></div>
+ </form>
+</section>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:22px 34px;margin:14px 0 26px}
+.hero{background:var(--pale);border-radius:20px;padding:22px 24px;margin:16px 0 24px}.hero p:last-child{margin:0}
+.big3{display:flex;flex-wrap:wrap;gap:8px 34px;margin-top:12px}.big3 b{display:block;font-size:27px;line-height:1.1}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:11px 12px 11px 0;border-bottom:1.5px solid var(--line)}th{font-weight:600;color:var(--soft)}
+.sec{margin:30px 0 0;padding-top:16px;border-top:2px solid var(--leaf)}.sec>h3{margin-bottom:10px;font-size:22px}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1.5px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td[data-l]::before{content:attr(data-l)": ";font-weight:600;color:var(--soft)}.stack td:first-child{font-weight:700;font-size:18px;width:auto!important}}
+.link{overflow-wrap:anywhere;font-weight:600}
+</style>
+<section id="plan" role="tabpanel" hidden></section>
+<style>
+.cl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:16px 0;border-bottom:1.5px solid var(--line)}
+.no{width:52px;height:52px;border-radius:50%;background:var(--leaf);color:#fff;display:grid;place-items:center;font-size:21px;font-weight:700}
+.cl p{margin:2px 0 0;color:var(--soft)}@media(max-width:700px){.cl{grid-template-columns:auto minmax(0,1fr)}.cl>.row{grid-column:1/-1}}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:14px 0 8px;max-width:620px}
+</style>
+<section id="clients" role="tabpanel" hidden><h2>My clients</h2><div class="bar"><input id="find" type="search" aria-label="Search by name or number" placeholder="Search name or number"><button class="btn b" data-ref>Refresh</button></div><div id="clist"></div></section>
+<style>
+.fc{padding:20px 0;border-bottom:1.5px solid var(--line)}.fc .head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.day{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid #dcebdc}.day>b{font-weight:600}
+.dots{display:flex;flex-wrap:wrap;gap:7px}.dot{border-radius:99px;padding:4px 12px;border:1.5px dashed #a9bfae;color:var(--soft);font-size:15px}.dot.y{background:var(--pale);border:1.5px solid var(--mid);color:var(--ink)}.dot.m{background:#fff2cc;border:1.5px solid #c99700;color:var(--ink)}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:8px;grid-column:1/-1}.pics img{width:100%;height:130px;object-fit:cover;border-radius:12px;display:block}.pics figure{margin:0}.pics figcaption{font-size:14px}
+.say{grid-column:2;margin:2px 0 0}@media(max-width:560px){.day{grid-template-columns:1fr}.say{grid-column:1}}
+.mini{background:none;border:0;text-decoration:underline;padding:4px 0;min-height:44px;font-weight:600;color:var(--mid)}
+</style>
+<section id="following" role="tabpanel" hidden><div class="two" style="margin:0"><h2>Clients following</h2><button class="btn b" data-ref>Refresh</button></div><p id="fsum" style="margin-top:8px"></p><div id="flist"></div></section>
+<section id="transformation" role="tabpanel" hidden><h2>Transformation</h2><div id="tlist"></div></section>
+</main>
+<style>dialog{border:0;border-radius:20px;padding:24px;width:min(460px,calc(100vw - 30px));color:var(--ink);background:#fff}dialog::backdrop{background:#0b2d1bb0}dialog h3{margin-bottom:10px}dialog label{display:block;font-weight:600;margin-bottom:10px}</style>
+<dialog id="dlg"><h3 id="dh"></h3><div id="db"></div><div class="row"><button class="btn" id="dok">Okay</button><button class="btn b" id="dno">Cancel</button></div></dialog>
+<script src="jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
