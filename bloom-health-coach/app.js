@@ -42,11 +42,21 @@ function flagBox(f){return[f.u.length?el('div',{c:'msg bad'},el('h3',{style:'mar
 function check(){const f=flags(read());$('flags').replaceChildren(...flagBox(f));$('seenwrap').hidden=!f.u.length;if(!f.u.length)$('seen').checked=false}
 $('form').addEventListener('input',()=>{check();save()});
 const save=()=>{try{sessionStorage.setItem('draft',JSON.stringify({o:read(),e:editing}))}catch(e){}};
-$('clear').onclick=()=>{$('form').reset();editing=null;$('ftitle').textContent='New client session';$('only').hidden=true;check();save()};
-$('copyq').onclick=async()=>{
-  const q=['Please answer these questions so that I can prepare your plan:',''];let n=1;
-  document.querySelectorAll('#form label[for],#form legend').forEach(l=>{if(l.getAttribute('for')==='lang')return;const sm=l.querySelector('small')?.textContent.trim()||'',t=l.firstChild.textContent.trim();q.push(`${n++}. ${t}${sm&&!/Tap all|added for you/.test(sm)?' ('+sm+')':''}`);if(l.tagName==='LEGEND')q.push('   '+(l.nextElementSibling.id==='problems'?PROB:SAFE.map(x=>x[1])).join(', '))});
-  copy(q.join('\n'),$('copyq'));
+$('clear').onclick=()=>{$('form').reset();$('pres').hidden=true;document.querySelectorAll('.got').forEach(e=>e.classList.remove('got'));editing=null;$('ftitle').textContent='New client session';$('only').hidden=true;check();save()};
+const QS=[...document.querySelectorAll('#form label[for],#form legend')].filter(l=>l.getAttribute('for')!=='lang').map(l=>{const sm=(l.querySelector('small')?.textContent||'').trim();return[l.firstChild.textContent.trim(),/Tap all|added for you/.test(sm)?'':sm,l.tagName==='LEGEND'?(l.nextElementSibling.id==='problems'?PROB:SAFE.map(x=>x[1])):null]});
+$('copyq').onclick=()=>{const q=['Please answer these questions so that I can prepare your plan. Reply with the same numbers, like: 1. Lakshmi',''];QS.forEach((x,i)=>{q.push(`${i+1}. ${x[0]}${x[1]?' ('+x[1]+')':''}`);if(x[2])q.push('   '+x[2].join(', '))});copy(q.join('\n'),$('copyq'))};
+$('pfill').onclick=()=>{
+  const t=$('ptext').value,show=(bad,...k)=>{$('pres').hidden=false;$('pres').className='msg'+(bad?' bad':'');$('pres').replaceChildren(...k)};
+  if(!t.trim()){show(true,'Please paste the client\'s answers in the box first.');return}
+  const x=Paste.parse(t,QS,PROB,SAFE.map(y=>y[1]));
+  if(x.count<2){show(true,'I could not find answers in this message. Please copy the client\'s full reply, with the numbers, and paste again.');return}
+  const old=$('name').value.trim();if(!editing&&old&&x.v.name&&old.toLowerCase()!==x.v.name.toLowerCase()){$('form').querySelectorAll('input:not([type=checkbox]),select,textarea').forEach(e=>{if(e.id!=='ptext')e.tagName==='SELECT'?e.selectedIndex=0:e.value=''});$('form').querySelectorAll('input[type=checkbox]').forEach(e=>e.checked=false)}
+  document.querySelectorAll('.got').forEach(e=>e.classList.remove('got'));
+  for(const k in x.v)if($(k)){$(k).value=x.v[k];if(x.v[k])$(k).classList.add('got')}
+  for(const b of['problems','safety'])if(x.asked[b])$(b).querySelectorAll('input').forEach(e=>e.checked=x[b].includes(e.value));
+  $('consent').checked=false;$('seen').checked=false;check();save();$('ptext').value='';
+  show(false,el('b',{},`Filled ${x.count} answers. The filled boxes are green. Please check them once before you make the plan.`),x.miss.length||x.note.length?el('div',{style:'margin-top:8px'},el('b',{},'Please look at these'),ul([...(x.miss.length?['Not found: '+x.miss.join(', ')]:[]),...x.note])):'');
+  $('pres').scrollIntoView({block:'nearest'});
 };
 async function copy(t,b){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){const a=el('textarea',{rows:8});a.value=t;ask('Copy this text',a,null);a.select()}setTimeout(()=>b.textContent=o,1800)}
 
@@ -66,7 +76,7 @@ async function coach(a,p={}){
 }
 const why=e=>e&&e.code==='login'?'Please log in again.':'Client storage did not answer. Check your internet and press Refresh. After a quiet week it may be sleeping: open Supabase and press Restore on "Bloom Health Clients".';
 function draft(){let d=null;try{d=JSON.parse(sessionStorage.getItem('draft'))}catch(e){}if(d&&d.o){fill(d.o);editing=d.e||null;if(editing){$('only').hidden=false;$('ftitle').textContent='Update '+d.o.name}}}
-function bye(all){keepS(null);DATA=null;view=null;if(all){try{sessionStorage.removeItem('draft')}catch(e){}editing=null;$('form').reset();$('flags').replaceChildren();prog('')}$('dlg').close();['clist','flist','tlist','plan'].forEach(i=>$(i).replaceChildren());[...TABS,'plan'].forEach(k=>$(k).hidden=true);$('nav').hidden=$('top').hidden=true;$('login').hidden=false}
+function bye(all){keepS(null);DATA=null;view=null;if(all){try{sessionStorage.removeItem('draft')}catch(e){}editing=null;$('form').reset();$('pres').hidden=true;$('flags').replaceChildren();prog('')}$('dlg').close();['clist','flist','tlist','plan'].forEach(i=>$(i).replaceChildren());[...TABS,'plan'].forEach(k=>$(k).hidden=true);$('nav').hidden=$('top').hidden=true;$('login').hidden=false}
 async function enter(){$('login').hidden=true;$('nav').hidden=$('top').hidden=false;$('le').hidden=true;tab(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'analyse');draft();await load()}
 let first1=false;
 $('sw').onclick=()=>{first1=!first1;$('cw').hidden=!first1;$('co').required=first1;$('lh').textContent=first1?'Create your password':'Log in';$('pl').textContent=first1?'New password (10 letters or more)':'Password';$('pw').autocomplete=first1?'new-password':'current-password';$('lb').textContent=first1?'Create and log in':'Log in';$('sw').textContent=first1?'I already have a password':'First time? Create password';$('le').hidden=true};
@@ -86,6 +96,7 @@ $('form').onsubmit=async ev=>{
   ev.preventDefault();if(busy)return;const o=read(),f=flags(o),no=Brain.stop(o);
   if(f.u.length&&!$('seen').checked){$('flags').scrollIntoView({block:'center'});prog('This client needs a doctor first. Tick the box after you have told them.',true);return}
   if(no){prog(no,true);return}
+  if(/[^\u0000-\u024f\u2000-\u206f]/.test(o.allergy.replace(/[^\p{L}]/gu,''))&&!/[a-z]{3}/i.test(o.allergy)){prog('Please write the food allergy in English, so that the unsafe food is removed.',true);$('allergy').focus();return}
   if(!$('consent').checked){prog('Please ask the client for permission and tick the box above.',true);return}
   const m=Brain.make(o,f);if(m.error){prog(m.error,true);return}
   busy=true;$('go').disabled=true;prog('Making and saving the plan.');
