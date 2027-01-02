@@ -138,7 +138,7 @@ function showPlan(c){
    sec('Step by step for 4 weeks',el('div',{c:'grid'},(p.weeks||[]).map(w=>el('div',{},el('h3',{style:'margin-bottom:6px'},w.title),ul(w.do))))),
    sec('For your one-to-one session',el('ol',{},A(a.session).map(x=>el('li',{},x))),A(a.ask).length?el('div',{},el('b',{},'Still to ask'),ul(a.ask)):null),
    sec('Doctor visit and tests',ul(a.doctor)),
-   sec('Send to client',el('p',{},'Please read the plan once before you send it. First download the PDF and attach it in WhatsApp.'),pdfRow(c)),
+   sec('Send to client',el('p',{},'Please read the plan once before you send it. First send the daily link on WhatsApp. Then download the PDF and attach it in the same chat. The PDF has no link. It tells the client to open the link that you sent.'),pdfRow(c)),
    c.token?(noTrack(c)?el('div',{c:'msg'},'Daily food photo link is not offered for this client, because food tracking can harm a person with a past eating disorder.'):sec('Daily link for '+first(c),el('p',{},el('a',{c:'link',href:url(c),target:'_blank',rel:'noopener'},url(c))),linkRow(c))):el('div',{c:'msg bad'},'This plan is not saved yet, so the daily link is not ready.')
   );
   tab('plan');scrollTo(0,0);
@@ -168,31 +168,16 @@ async function makePpt(c,btn){
   btn.disabled=false;setTimeout(()=>btn.textContent=keep,3000)}
 const linkRow=c=>{const b=el('button',{c:'btn b',on:()=>copy(url(c),b)},'Copy link');return el('div',{c:'row'},el('a',{c:'btn',href:wa(c,INV[c.lang](c)),target:'_blank',rel:'noopener'},'Send link on WhatsApp'),b)};
 
-/* PDF: simple English */
+/* client PDF: asks only the language */
+const LN=[['kn','Kannada'],['hi','Hindi'],['en','English']];
+async function askLang(c){let l=null;const body=el('div',{},el('p',{},'Which language does '+first(c)+' want?'),el('div',{c:'row',style:'margin-bottom:12px'},LN.map(x=>el('button',{c:x[0]===c.lang?'btn':'btn b',type:'button','data-l':x[0],on:()=>{l=x[0];$('dok').click()}},x[1]))));
+  const p=ask('Download client PDF',body,true);$('dok').hidden=true;const ok=await p;$('dok').hidden=false;return ok?l:null}
 async function makePdf(c,btn){
+  const l=await askLang(c);if(!l)return;
   const keep=btn.textContent;btn.disabled=true;btn.textContent='Making PDF';
-  try{
-    const d=new jspdf.jsPDF({unit:'pt',format:'a4'}),W=595,H=842,M=46,p=c.plan.p,G=[15,81,50];let y=0;
-    const cl=s=>String(s??'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2265/g,'at least ').replace(/\u2264/g,'up to ').replace(/\u20b9/g,'Rs ').replace(/[^\x20-\x7e\xa0-\xff]/g,'');
-    const room=h=>{if(y+h>H-56){d.addPage();y=54}};
-    const text=(s,{x=M,w=W-2*M,z=12,b=0,col=[18,48,31],g=6}={})=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(z);d.setTextColor(...col);for(const l of d.splitTextToSize(cl(s),w)){room(z*1.4);d.text(l,x,y+z);y+=z*1.4}y+=g};
-    const head=s=>{room(70);y+=12;d.setFillColor(...G);d.roundedRect(M,y,W-2*M,27,6,6,'F');d.setFont('helvetica','bold');d.setFontSize(14);d.setTextColor(255,255,255);d.text(cl(s),M+12,y+18.5);y+=38};
-    const list=a=>{A(a).forEach(s=>{room(18);d.setFillColor(35,121,63);d.circle(M+5,y+8,2.4,'F');text(s,{x:M+16,w:W-2*M-16,g:3})});y+=4};
-    d.setFillColor(...G);d.rect(0,0,W,112,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(25);d.text('Your Health Plan',M,52);d.setFont('helvetica','normal');d.setFontSize(13);
-    const nm=cl(c.name).trim();d.text([nm?'For '+nm:'',new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}),'By Dr. Preethi'].filter(Boolean).join('   |   '),M,78);y=126;
-    text(p.hello,{z:13});head('What is happening in your body');text(p.what);
-    head('What to eat every day');if(p.morning){text('Morning',{b:1,g:0,z:13});text(p.morning,{g:8})}
-    p.meals.forEach(m=>{room(64);text(SLOT[m.slot]+(m.time?'  -  '+m.time:''),{b:1,z:13,g:0,col:[35,121,63]});text(m.eat,{g:2});if(A(m.options).length)text('Or: '+A(m.options).join(' / '),{z:11,g:2});if(m.why)text('Why: '+m.why,{z:11,g:9})});
-    head('Eat more of these');list(p.eat_more);head('Stop or reduce these');list(p.stop);head('How to eat');list(p.how);head('Move your body');list(p.move);head('Sleep well');list(p.sleep);head('Keep your mind calm');list(p.calm);
-    head('Your 4 weeks, step by step');(p.weeks||[]).forEach(w=>{room(50);text(w.title,{b:1,z:13,g:1,col:[35,121,63]});list(w.do)});
-    head('Call your doctor if');list([...A(p.doctor),'You have chest pain, trouble breathing, weakness on one side or trouble speaking. Call 112 immediately.']);
-    if(c.token&&!noTrack(c)){head('Share your food photo every day');room(44);d.setFont('helvetica','bold');d.setFontSize(13);d.setTextColor(0,84,166);d.textWithLink('Tap here to open your daily food page',M,y+13,{url:url(c)});y+=22;text('Just click a photo of your meal. Kannada, Hindi and English are available. This link is only for you.')}
-    y+=6;text('Do not stop or change any medicine without asking your doctor. This plan is for healthy habits and supports your doctor\'s treatment. It does not replace it.',{b:1,z:11});
-    const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(90,110,98);d.text(`Dr. Preethi  |  Page ${i} of ${n}`,M,H-26)}
-    const blob=d.output('blob');const l=el('a',{href:URL.createObjectURL(blob),download:`Health Plan ${nm.replace(/[^A-Za-z0-9 ]/g,'').trim()||'Client '+(c.no||'')}.pdf`});l.click();setTimeout(()=>URL.revokeObjectURL(l.href),30000);btn.textContent='PDF saved';
-  }catch(e){btn.textContent=e&&e.code==='declined'?keep:'PDF did not save. Try again'}
-  btn.disabled=false;setTimeout(()=>btn.textContent=keep,2500);
-}
+  try{const blob=await Pdf.make(c,l,!!c.token&&!noTrack(c)),nm=c.name.replace(/[^A-Za-z0-9 ]/g,'').trim()||'Client '+(c.no||''),a=el('a',{href:URL.createObjectURL(blob),download:`Health Plan ${nm} ${LN.find(x=>x[0]===l)[1]}.pdf`});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);btn.textContent='PDF saved'}
+  catch(e){console.error(e);btn.textContent='PDF did not save. Try again';if(e&&e.code==='words')ask('This plan needs one small step',el('p',{},'This plan has lines that I do not have in Kannada or Hindi. Press Edit on this client, make the plan again here, and then download the PDF. English will work now.'),null)}
+  btn.disabled=false;setTimeout(()=>btn.textContent=keep,3000)}
 
 /* dialogs */
 let dres=null;
@@ -210,16 +195,26 @@ function render(){
   const q=$('find').value.toLowerCase(),L=DATA.clients,f=L.filter(c=>(c.name+c.phone).toLowerCase().includes(q));
   $('clist').replaceChildren(...(L.length?(f.length?f.map(c=>el('div',{c:'cl'},el('div',{c:'no',title:'Client '+c.no},String(c.no)),el('div',{},el('h3',{},c.name),el('p',{},shown(c.phone)+(c.intake.age?' | '+c.intake.age+' years':'')),el('p',{},probs(c))),
     el('div',{c:'row'},c.plan&&c.plan.p?el('button',{c:'btn',on:()=>open_(c.id)},'Open plan'):null,el('button',{c:'btn b',on:()=>edit(c)},'Edit'),el('button',{c:'btn r',on:()=>remove(c)},'Delete')))):[el('p',{},'No client found with this name or number.')]):[empty('No clients yet. Do your first session in Analyse, and the client will be saved here.')]));
-  const track=L.filter(c=>c.plan&&c.plan.p&&!noTrack(c)||c.meals.length),done=track.filter(sharedToday).length;
-  $('fsum').textContent=track.length?`${done} of ${track.length} shared today.`:'';
+  const track=L.filter(c=>c.plan&&c.plan.p&&!noTrack(c)||c.meals.length),done=track.filter(sharedToday).length,late2=track.filter(c=>!sharedToday(c)&&!noTrack(c)&&Nudge.quiet(c,DATA.today).n>=2).length;
+  $('fsum').textContent=track.length?`${done} of ${track.length} shared today.${late2?` ${late2} ${late2>1?'clients':'client'} did not share for 2 days or more.`:''}`:'';
   $('flist').replaceChildren(...(track.length?track.map(follow):[empty('When a client opens the daily link and adds a photo, it will show here.')]));
   $('tlist').replaceChildren(...(L.length?L.map(trans):[empty('Progress will show here after you add a client.')]));
 }
 $('find').oninput=()=>DATA&&render();
 function edit(c){fill(c.intake);$('phone').value=c.phone?shown(c.phone):'';$('lang').value=c.lang;editing=c.id;$('only').hidden=false;$('ftitle').textContent='Update '+c.name;$('consent').checked=false;tab('analyse');scrollTo(0,0)}
 async function remove(c){if(await ask('Delete '+c.name+'?',el('p',{},'The plan, photos and all daily entries will be deleted forever. This cannot be undone.'),true,'Delete forever'))act('remove',{id:c.id})}
+async function nudge(c){
+  const q=Nudge.quiet(c,DATA.today),low=c.days.filter(d=>d.feeling&&!d.by_coach).at(-1),sad=low&&low.feeling<=2;let turn=0;
+  const pick=(id,l,v)=>{const s=el('select',{id},l.map(x=>el('option',{value:x[0]},x[1])));s.value=v;return s};
+  const la=pick('nl',LN,c.lang),st=pick('ns',Nudge.STYLE,sad?'care':'cheer'),tx=el('textarea',{id:'nt',rows:'9','aria-label':'Message',style:'margin-top:12px'}),cp=el('button',{c:'btn b',type:'button',on:()=>copyBox(tx,cp)},'Copy message'),
+    go=el('a',{c:'btn',target:'_blank',rel:'noopener'},c.phone?'Send on WhatsApp':'Open WhatsApp and choose'),out=el('div',{hidden:''},tx,el('p',{style:'color:var(--soft);margin:6px 0 10px'},'You can change any word before you send.'),el('div',{c:'row',style:'margin-bottom:12px'},go,cp)),
+    sync=()=>go.href=wa(c,tx.value),gen=el('button',{c:'btn',type:'button',id:'ng',on:()=>{tx.value=Nudge.make(c,la.value,st.value,turn++,q,url(c));out.hidden=false;gen.textContent='Make another one';gen.className='btn b';sync()}},'Generate message');
+  tx.oninput=sync;la.onchange=st.onchange=()=>{turn=0;if(!out.hidden)gen.click()};
+  const body=el('div',{},sad?el('div',{c:'msg'},'Last time '+first(c)+' was feeling low. A soft message is better, and a phone call may help.'):null,el('label',{},'Language',la),el('label',{},'Style',st),gen,out);
+  ask('Message for '+first(c),body,null,'Close')}
+async function copyBox(t,b){const k=b.textContent;try{await navigator.clipboard.writeText(t.value);b.textContent='Copied'}catch(e){t.focus();t.select();b.textContent='Selected. Now press copy'}setTimeout(()=>b.textContent=k,2000)}
 function follow(c){
-  const on=sharedToday(c),days=[...new Set([...c.meals.map(m=>m.day),...c.days.filter(d=>!d.by_coach).map(d=>d.day)])].sort().reverse(),slots=Object.keys(SLOT);
+  const q=Nudge.quiet(c,DATA.today),on=sharedToday(c),days=[...new Set([...c.meals.map(m=>m.day),...c.days.filter(d=>!d.by_coach).map(d=>d.day)])].sort().reverse(),slots=Object.keys(SLOT);
   if(!days.includes(DATA.today))days.unshift(DATA.today);
   const row=d=>{const x=c.days.find(z=>z.day===d&&!z.by_coach),ms=c.meals.filter(m=>m.day===d),pics=el('div',{c:'pics',hidden:''}),has=ms.some(m=>m.pic),miss=[...new Set(ms.flatMap(m=>m.missed))],r=el('div',{c:'day'},el('b',{},dayName(d,DATA.today)));
     const b=has&&el('button',{c:'mini','aria-expanded':'false',on:async()=>{if(!pics.hidden){pics.hidden=true;b.textContent='See photos';return}b.textContent='Loading';try{if(!pics.children.length){const ph=await coach('photos',{id:c.id,day:d});pics.append(...slots.filter(s=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(ph[s]||'')).map(s=>el('figure',{},el('img',{src:ph[s],alt:SLOT[s]+' photo'}),el('figcaption',{},SLOT[s]))))}pics.hidden=false;b.textContent='Hide photos'}catch(e){b.textContent='See photos';sysmsg(why(e),true)}}},'See photos');
@@ -227,7 +222,7 @@ function follow(c){
     if(x)r.append(el('p',{c:'say'},el('b',{},'Felt '+(FEEL[x.feeling]||'')+(x.experience?': ':'')),x.experience||'',x.sys?` BP ${x.sys}/${x.dia||'?'}.`:'',x.sugar?` Sugar ${x.sugar}.`:''));
     r.append(pics);return r};
   const more=el('div',{hidden:''}),btn=days.length>3&&el('button',{c:'mini',on:()=>{if(!more.children.length)more.append(...days.slice(3).map(row));more.hidden=!more.hidden;btn.textContent=more.hidden?`Show ${days.length-3} more days`:'Show less'}},`Show ${days.length-3} more days`);
-  return el('div',{c:'fc'},el('div',{c:'head'},el('div',{},el('h3',{},c.name),el('p',{style:'margin:2px 0 10px;color:var(--soft)'},on?'Shared today':'Not shared today')),on?null:el('a',{c:'btn',href:wa(c,REM[c.lang](c)),target:'_blank',rel:'noopener'},'Send reminder on WhatsApp')),...days.slice(0,3).map(row),more,btn||null);
+  return el('div',{c:'fc'},el('div',{c:'head'},el('div',{},el('h3',{},c.name),el('p',{style:'margin:2px 0 10px;color:var(--soft)'},on?'Shared today':q.n>=2?(q.never?'Not started for '+q.n+' days':'No update for '+q.n+' days'):'Not shared today')),on||noTrack(c)?null:q.n>=2?el('button',{c:'btn',on:()=>nudge(c)},'Generate message'):el('div',{c:'row'},el('a',{c:'btn',href:wa(c,REM[c.lang](c)),target:'_blank',rel:'noopener'},'Send reminder on WhatsApp'),el('button',{c:'btn b',on:()=>nudge(c)},'Generate message'))),...days.slice(0,3).map(row),more,btn||null);
 }
 function line(pts,lab){ // pts [[day,value]]
   const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),W=320,H=92,v=pts.map(p=>p[1]),lo=Math.min(...v),hi=Math.max(...v),t0=+new Date(pts[0][0]),t1=+new Date(pts.at(-1)[0]),X=p=>10+(W-20)*((+new Date(p[0])-t0)/((t1-t0)||1)),Y=p=>H-16-(H-32)*((p[1]-lo)/((hi-lo)||1));

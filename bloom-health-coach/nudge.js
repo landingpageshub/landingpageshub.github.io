@@ -1,0 +1,44 @@
+/* Personal WhatsApp messages for clients who stopped sharing. No AI, no cost. Never shames, never mentions health readings. */
+window.Nudge=(()=>{
+const STYLE=[['cheer','Cheerful'],['enc','Encouraging'],['care','Soft and caring'],['firm','Strict, with love']];
+// how long the client has been quiet: n full days, or new = never shared
+const GAP={
+ en:(n,w)=>w?'I have not received your first food photo yet':n<1?'I have not received your update today':n===1?'I did not receive your update yesterday':`I have not received your update for ${n} days`,
+ kn:(n,w)=>w?'ನಿಮ್ಮ ಮೊದಲ ಊಟದ ಫೋಟೋ ಇನ್ನೂ ಬಂದಿಲ್ಲ':n<1?'ಇವತ್ತು ನಿಮ್ಮ ಅಪ್‌ಡೇಟ್ ಬಂದಿಲ್ಲ':n===1?'ನಿನ್ನೆ ನಿಮ್ಮ ಅಪ್‌ಡೇಟ್ ಬರಲಿಲ್ಲ':`${n} ದಿನಗಳಿಂದ ನಿಮ್ಮ ಅಪ್‌ಡೇಟ್ ಬಂದಿಲ್ಲ`,
+ hi:(n,w)=>w?'आपकी पहली खाने की फोटो अभी तक नहीं आई':n<1?'आज आपका अपडेट नहीं आया':n===1?'कल आपका अपडेट नहीं आया':`${n} दिन से आपका अपडेट नहीं आया`};
+// g: gap, n: name. Each style has 3 versions
+const T={
+en:{cheer:[(n,g)=>`Hi ${n}! 😊 I hope you are doing well.\n\n${g}, and I am missing your plate photos! 🍽️🌿`,(n,g)=>`Hello ${n}! 🌞 How are you?\n\n${g}. Your coach is waiting to see what is cooking in your kitchen! 😄`,(n,g)=>`Hi ${n}! 🌸 A big smile for you today.\n\n${g}. Come, let us start again with one happy click! 📸`],
+ enc:[(n,g)=>`Hi ${n}, I hope you are doing well. 🙏\n\n${g}. It is okay, this happens to everyone. You have already taken the first step, and I believe in you. 💚`,(n,g)=>`Hello ${n}, hope you are fine. 🌿\n\n${g}. A small break does not spoil anything. We can begin again from the very next meal. 💪`,(n,g)=>`Hi ${n}, I was thinking about you today. 💚\n\n${g}. You do not have to be perfect. One small step today is enough.`],
+ care:[(n,g)=>`Hi ${n}, I hope you and your family are well. 🙏\n\n${g}, so I wanted to ask, is everything okay? If you are tired or busy, just tell me. I am here for you. 🌸`,(n,g)=>`Hello ${n}, how are you feeling? 💚\n\n${g}. No pressure at all. If something is difficult, write to me and we will make it easier together.`,(n,g)=>`Hi ${n}, just checking on you with care. 🌿\n\n${g}. Whatever the reason is, it is okay. You can tell me freely.`],
+ firm:[(n,g)=>`Hi ${n}, I hope you are doing well. 🙏\n\n${g}. Today I have to be a little strict, because I care about your health. This works only when both of us do our part. 💚`,(n,g)=>`Hello ${n}. 🙏\n\n${g}. We both made a promise for your health, and I am keeping mine. Now I need you to keep yours. 💪`,(n,g)=>`${n}, this is your coach calling! 😊\n\n${g}. No more "tomorrow", please. Your health is important, so let us restart today itself. 🌿`],
+ good:{veg:'I still remember your meal with vegetables. That was very good! 👏',protein:'You had added protein in your meal. That was a very good choice! 👏',any:'You were sharing so nicely before. I know you can do it again. 👏'},
+ task:{veg:'Today, just do one thing: add one bowl of vegetables or salad, and send me the photo.',any:'Today, just do one thing: click a photo of your next meal and send it.'},
+ junk:'Ate junk food? It is okay! Share it without fear, and we will fix it together.',goal:g=>`Remember what you told me: "${g}". Let us walk towards it together. ✨`,link:'Your link:',by:'With love,\nDr. Preethi'},
+kn:{cheer:[(n,g)=>`ನಮಸ್ಕಾರ ${n}! 😊 ಚೆನ್ನಾಗಿದ್ದೀರಿ ಎಂದು ಭಾವಿಸುತ್ತೇನೆ.\n\n${g}. ನಿಮ್ಮ ಊಟದ ಫೋಟೋಗಳನ್ನು ಮಿಸ್ ಮಾಡ್ಕೊಳ್ತಿದ್ದೇನೆ! 🍽️🌿`,(n,g)=>`ಹಲೋ ${n}! 🌞 ಹೇಗಿದ್ದೀರಿ?\n\n${g}. ನಿಮ್ಮ ಅಡುಗೆ ಮನೆಯಲ್ಲಿ ಇವತ್ತು ಏನು ವಿಶೇಷ ಅಂತ ನೋಡಲು ಕಾಯುತ್ತಿದ್ದೇನೆ! 😄`,(n,g)=>`ನಮಸ್ಕಾರ ${n}! 🌸 ನಿಮಗೊಂದು ದೊಡ್ಡ ನಗು.\n\n${g}. ಬನ್ನಿ, ಒಂದು ಫೋಟೋ ತೆಗೆದು ಮತ್ತೆ ಖುಷಿಯಾಗಿ ಶುರು ಮಾಡೋಣ! 📸`],
+ enc:[(n,g)=>`ನಮಸ್ಕಾರ ${n}, ಚೆನ್ನಾಗಿದ್ದೀರಿ ಎಂದು ಭಾವಿಸುತ್ತೇನೆ. 🙏\n\n${g}. ಪರವಾಗಿಲ್ಲ, ಇದು ಎಲ್ಲರಿಗೂ ಆಗುತ್ತದೆ. ನೀವು ಈಗಾಗಲೇ ಮೊದಲ ಹೆಜ್ಜೆ ಇಟ್ಟಿದ್ದೀರಿ. ನನಗೆ ನಿಮ್ಮ ಮೇಲೆ ನಂಬಿಕೆ ಇದೆ. 💚`,(n,g)=>`ಹಲೋ ${n}, ಹೇಗಿದ್ದೀರಿ? 🌿\n\n${g}. ಸಣ್ಣ ವಿರಾಮದಿಂದ ಏನೂ ಹಾಳಾಗುವುದಿಲ್ಲ. ಮುಂದಿನ ಊಟದಿಂದಲೇ ಮತ್ತೆ ಶುರು ಮಾಡಬಹುದು. 💪`,(n,g)=>`ನಮಸ್ಕಾರ ${n}, ಇವತ್ತು ನಿಮ್ಮ ನೆನಪಾಯಿತು. 💚\n\n${g}. ಎಲ್ಲವೂ ಸರಿಯಾಗಿಯೇ ಇರಬೇಕು ಅಂತೇನಿಲ್ಲ. ಇವತ್ತು ಒಂದು ಸಣ್ಣ ಹೆಜ್ಜೆ ಸಾಕು.`],
+ care:[(n,g)=>`ನಮಸ್ಕಾರ ${n}, ನೀವು ಮತ್ತು ನಿಮ್ಮ ಮನೆಯವರು ಚೆನ್ನಾಗಿದ್ದೀರಿ ಎಂದು ಭಾವಿಸುತ್ತೇನೆ. 🙏\n\n${g}. ಎಲ್ಲಾ ಸರಿ ಇದೆಯಾ? ಆಯಾಸ ಅಥವಾ ಕೆಲಸ ಹೆಚ್ಚಿದ್ದರೆ ನನಗೆ ಹೇಳಿ. ನಾನು ನಿಮ್ಮ ಜೊತೆ ಇದ್ದೇನೆ. 🌸`,(n,g)=>`ಹಲೋ ${n}, ಹೇಗನಿಸುತ್ತಿದೆ? 💚\n\n${g}. ಯಾವ ಒತ್ತಡವೂ ಇಲ್ಲ. ಏನಾದರೂ ಕಷ್ಟ ಆಗುತ್ತಿದ್ದರೆ ನನಗೆ ಬರೆಯಿರಿ, ಒಟ್ಟಿಗೆ ಸುಲಭ ಮಾಡೋಣ.`,(n,g)=>`ನಮಸ್ಕಾರ ${n}, ನಿಮ್ಮನ್ನು ವಿಚಾರಿಸಲು ಬರೆಯುತ್ತಿದ್ದೇನೆ. 🌿\n\n${g}. ಕಾರಣ ಏನೇ ಇರಲಿ, ಪರವಾಗಿಲ್ಲ. ನನ್ನ ಹತ್ತಿರ ಮುಕ್ತವಾಗಿ ಹೇಳಬಹುದು.`],
+ firm:[(n,g)=>`ನಮಸ್ಕಾರ ${n}, ಚೆನ್ನಾಗಿದ್ದೀರಿ ಎಂದು ಭಾವಿಸುತ್ತೇನೆ. 🙏\n\n${g}. ನಿಮ್ಮ ಆರೋಗ್ಯದ ಮೇಲಿನ ಕಾಳಜಿಯಿಂದ ಇವತ್ತು ಸ್ವಲ್ಪ ಸ್ಟ್ರಿಕ್ಟ್ ಆಗಿ ಹೇಳುತ್ತಿದ್ದೇನೆ. ನಾವಿಬ್ಬರೂ ನಮ್ಮ ಪಾಲಿನ ಕೆಲಸ ಮಾಡಿದರೆ ಮಾತ್ರ ಇದು ಸಾಧ್ಯ. 💚`,(n,g)=>`ಹಲೋ ${n}. 🙏\n\n${g}. ನಿಮ್ಮ ಆರೋಗ್ಯಕ್ಕಾಗಿ ನಾವಿಬ್ಬರೂ ಮಾತು ಕೊಟ್ಟಿದ್ದೇವೆ. ನಾನು ನನ್ನ ಮಾತು ಉಳಿಸಿಕೊಳ್ಳುತ್ತಿದ್ದೇನೆ. ನೀವೂ ಉಳಿಸಿಕೊಳ್ಳಬೇಕು. 💪`,(n,g)=>`${n}, ನಿಮ್ಮ ಕೋಚ್ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ! 😊\n\n${g}. "ನಾಳೆ ಮಾಡ್ತೀನಿ" ಬೇಡ. ನಿಮ್ಮ ಆರೋಗ್ಯ ಮುಖ್ಯ. ಇವತ್ತೇ ಮತ್ತೆ ಶುರು ಮಾಡೋಣ. 🌿`],
+ good:{veg:'ನೀವು ತರಕಾರಿ ಸೇರಿಸಿದ ಊಟ ನನಗೆ ಇನ್ನೂ ನೆನಪಿದೆ. ತುಂಬಾ ಚೆನ್ನಾಗಿತ್ತು! 👏',protein:'ನೀವು ಊಟದಲ್ಲಿ ಪ್ರೋಟೀನ್ ಸೇರಿಸಿದ್ದಿರಿ. ಅದು ತುಂಬಾ ಒಳ್ಳೆಯ ಆಯ್ಕೆ! 👏',any:'ಮೊದಲು ನೀವು ತುಂಬಾ ಚೆನ್ನಾಗಿ ಹಂಚಿಕೊಳ್ಳುತ್ತಿದ್ದಿರಿ. ಮತ್ತೆ ಮಾಡಬಲ್ಲಿರಿ ಎಂದು ನನಗೆ ಗೊತ್ತು. 👏'},
+ task:{veg:'ಇವತ್ತು ಒಂದೇ ಕೆಲಸ ಮಾಡಿ: ಒಂದು ಬಟ್ಟಲು ತರಕಾರಿ ಅಥವಾ ಸಲಾಡ್ ಸೇರಿಸಿ, ಫೋಟೋ ಕಳುಹಿಸಿ.',any:'ಇವತ್ತು ಒಂದೇ ಕೆಲಸ ಮಾಡಿ: ಮುಂದಿನ ಊಟದ ಫೋಟೋ ತೆಗೆದು ಕಳುಹಿಸಿ.'},
+ junk:'ಜಂಕ್ ಫುಡ್ ತಿಂದಿರಾ? ಪರವಾಗಿಲ್ಲ! ಹೆದರದೆ ಹಂಚಿಕೊಳ್ಳಿ, ಒಟ್ಟಿಗೆ ಸರಿ ಮಾಡೋಣ.',goal:g=>`ನೀವು ನನಗೆ ಹೇಳಿದ್ದು ನೆನಪಿದೆಯಾ: "${g}". ಒಟ್ಟಿಗೆ ಆ ಕಡೆಗೆ ನಡೆಯೋಣ. ✨`,link:'ನಿಮ್ಮ ಲಿಂಕ್:',by:'ಪ್ರೀತಿಯಿಂದ,\nಡಾ. ಪ್ರೀತಿ'},
+hi:{cheer:[(n,g)=>`नमस्ते ${n}! 😊 उम्मीद है आप अच्छे से हैं।\n\n${g}, और मैं आपकी थाली की फोटो मिस कर रही हूँ! 🍽️🌿`,(n,g)=>`हैलो ${n}! 🌞 कैसे हैं आप?\n\n${g}। मैं देखने का इंतज़ार कर रही हूँ कि आज आपकी रसोई में क्या बना है! 😄`,(n,g)=>`नमस्ते ${n}! 🌸 आपके लिए एक बड़ी सी मुस्कान।\n\n${g}। चलिए, एक फोटो खींचकर खुशी से फिर शुरू करते हैं! 📸`],
+ enc:[(n,g)=>`नमस्ते ${n}, उम्मीद है आप अच्छे से हैं। 🙏\n\n${g}। कोई बात नहीं, ऐसा सबके साथ होता है। आप पहला कदम उठा चुके हैं, और मुझे आप पर भरोसा है। 💚`,(n,g)=>`हैलो ${n}, कैसे हैं आप? 🌿\n\n${g}। छोटे से ब्रेक से कुछ नहीं बिगड़ता। अगले खाने से ही फिर शुरू कर सकते हैं। 💪`,(n,g)=>`नमस्ते ${n}, आज आपकी याद आई। 💚\n\n${g}। सब कुछ एकदम सही होना ज़रूरी नहीं है। आज एक छोटा कदम काफी है।`],
+ care:[(n,g)=>`नमस्ते ${n}, उम्मीद है आप और आपका परिवार अच्छे से हैं। 🙏\n\n${g}, इसलिए पूछ रही हूँ, सब ठीक है न? अगर थकान है या काम ज़्यादा है, तो मुझे बताइए। मैं आपके साथ हूँ। 🌸`,(n,g)=>`हैलो ${n}, आपको कैसा लग रहा है? 💚\n\n${g}। कोई दबाव नहीं है। कुछ मुश्किल लग रहा हो तो मुझे लिखिए, साथ मिलकर आसान करेंगे।`,(n,g)=>`नमस्ते ${n}, बस आपका हाल पूछने के लिए लिख रही हूँ। 🌿\n\n${g}। वजह कुछ भी हो, कोई बात नहीं। आप मुझे खुलकर बता सकते हैं।`],
+ firm:[(n,g)=>`नमस्ते ${n}, उम्मीद है आप अच्छे से हैं। 🙏\n\n${g}। आज मैं थोड़ी सख्ती से कह रही हूँ, क्योंकि मुझे आपकी सेहत की परवाह है। यह तभी होगा जब हम दोनों अपना-अपना काम करें। 💚`,(n,g)=>`हैलो ${n}। 🙏\n\n${g}। आपकी सेहत के लिए हम दोनों ने वादा किया है। मैं अपना वादा निभा रही हूँ, अब आपको भी निभाना है। 💪`,(n,g)=>`${n}, आपकी कोच बोल रही हूँ! 😊\n\n${g}। अब "कल से" नहीं। आपकी सेहत ज़रूरी है, आज ही फिर शुरू करते हैं। 🌿`],
+ good:{veg:'आपका सब्ज़ी वाला खाना मुझे अब भी याद है। बहुत अच्छा था! 👏',protein:'आपने खाने में प्रोटीन जोड़ा था। वह बहुत अच्छी पसंद थी! 👏',any:'पहले आप बहुत अच्छे से शेयर कर रहे थे। मुझे पता है आप फिर कर सकते हैं। 👏'},
+ task:{veg:'आज बस एक काम कीजिए: एक कटोरी सब्ज़ी या सलाद जोड़िए और फोटो भेजिए।',any:'आज बस एक काम कीजिए: अगले खाने की फोटो खींचकर भेजिए।'},
+ junk:'जंक फूड खाया? कोई बात नहीं! बिना डरे शेयर कीजिए, साथ मिलकर ठीक करेंगे।',goal:g=>`याद है आपने मुझसे कहा था: "${g}"। चलिए, साथ मिलकर उसकी ओर चलते हैं। ✨`,link:'आपका लिंक:',by:'प्यार के साथ,\nडॉ. प्रीति'}};
+// days since the client last shared anything
+function quiet(c,today){
+  const D=[...c.meals.map(m=>m.day),...c.days.filter(d=>!d.by_coach).map(d=>d.day)].sort(),last=D.at(-1),from=last||c.created_at.slice(0,10),gap=Math.round((new Date(today+'T00:00')-new Date(from+'T00:00'))/864e5);
+  return{last,never:!last,n:Math.max(0,gap-1),today:last===today}}
+function make(c,lang,style,turn,q,link){
+  const t=T[lang],o=c.intake||{},n=c.name.trim().split(/\s+/)[0],kid=(o.safety||[]).includes('kid'),L=c.meals.filter(m=>m.day===q.last),tag=k=>L.some(m=>(m.tags||[]).includes(k));
+  const goal=(o.goal||'').trim().replace(/\s+/g,' ').replace(/["“”]/g,"'").replace(/[.।]+$/,''),pick=q.never?{cheer:[0,1],enc:[0,2],care:[0,1,2],firm:[0,1]}[style]:[0,1,2],P=[t[style][pick[turn%pick.length]](n,GAP[lang](q.n,q.never))];
+  if(!q.never&&style!=='care')P.push(t.good[tag('veg')?'veg':tag('protein')&&!kid?'protein':'any']);
+  P.push(t.task[!kid&&turn%2===0&&style!=='care'?'veg':'any']+(style==='firm'?'':' '+t.junk));
+  // the goal is quoted only when it is short and carries no numbers such as weight
+  if(goal&&goal.length<=90&&!/\d/.test(goal)&&style!=='care')P.push(t.goal(goal));
+  P.push(t.link+'\n'+link);P.push(t.by);const out=P.join('\n\n');return lang==='hi'?Lang.fem(out,o.sex==='Female'):out}
+return{STYLE,quiet,make}})();

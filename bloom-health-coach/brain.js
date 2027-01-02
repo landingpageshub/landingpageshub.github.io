@@ -159,5 +159,5 @@ window.Brain = (() => {
     if(lowBP)p.doctor.unshift('You feel dizzy often or you faint.');
     return{a,p,meals:tr}
   }
-  return{make,stop,problems};
+  return{make,stop,problems,foods:Object.values(M).flat()};
 })();
