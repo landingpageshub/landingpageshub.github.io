@@ -36,7 +36,41 @@ window.Deck = (() => {
     if(!milk&&/roti|palya|sabzi/.test(t)&&/dal|sambar|curd|paneer/.test(t))c.push('thali');if(/dal|sambar|khichdi|saaru|soup/.test(t))c.push('dal');
     c.push('greens','veg');const p=c.find(x=>!used.includes(x))||c[0];used.push(p);return p}
 
-  async function make(c,f,link){
+  // what we do together in the program: [short name for the client, our work]
+  const T={'High BP':['BP','Low-salt tasty food, calm time and a weekly look at your BP readings'],'High sugar / diabetes':['Sugar','Right order of eating, walks after meals and a weekly look at your sugar readings'],'Pre-diabetes':['Early sugar signal','Right portions, walks after meals and steady habits'],'PCOS / PCOD':['PCOS','Steady meals, strength exercise and better sleep'],'Thyroid':['Thyroid','Regular meals, movement and sleep, along with your doctor\'s tablet'],'Weight gain / belly fat':['Weight','Filling home food and slow muscle building, without hunger'],'High cholesterol':['Cholesterol','More fibre, less fried food and regular movement'],'Fatty liver':['Liver','Less sugar, lighter dinners and regular movement'],'Gas, acidity or constipation':['Digestion','Meal timing, slow eating and foods that suit you'],'Joint pain':['Joints','Gentle exercises and less long sitting'],'Poor sleep':['Sleep','A simple night routine that fits your home'],'Hair fall / skin':['Hair and skin','Better daily nutrition, and tests if your doctor advises'],'Low energy':['Energy','Better breakfast, regular meals and good sleep'],'Irregular periods':['Periods','Steady meals and calm time, along with your doctor\'s advice'],'Low BP':['Low BP','Regular meals and water, and sharing readings with your doctor']};
+  const cut=(t,n)=>{t=(t||'').trim().replace(/\s+/g,' ');return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'...':t};
+  async function offerSlides(P,o,n,pr,f,of,h){
+    const {title,side,say}=h,kid=o.safety.includes('kid'),heart=o.safety.includes('heart'),ed=o.safety.includes('ed'),top=pr.slice(0,3),names=top.map(k=>T[k][0]),hard=cut(o.hard,110),goal=cut(o.goal,110);
+    const safe=k=>{let t=T[k][1];if(kid&&k==='High BP')return'Less salt, calm time and a weekly look at your BP readings';if(kid&&/sugar/i.test(k))return'Meals as your kidney doctor allows, and a weekly look at your sugar readings';if(kid&&/food|meal|nutrition|portion|eating|fibre|sugar/i.test(t))t='Food as your kidney doctor allows, with gentle daily habits';if(heart&&/walk|exercise|movement|muscle/i.test(t))t=(kid?'Food and movement':'Good food habits, and movement')+' as your doctors allow';if(ed&&k==='Weight gain / belly fat')t='Regular, kind meals. No weight targets';return t};
+    // A: in the client's own words
+    let s=P.addSlide();await side(s,'greens');title(s,`What we will work on together, ${n}`);
+    const rows=top.map(k=>[T[k][0],safe(k)]);if(hard)rows.push(['You said: "'+hard+'"','We plan for this in our weekly sessions']);if(!rows.length)rows.push(['Your health','Good food, movement, sleep and calm, one step at a time']);
+    s.addTable([[{text:'Your need',options:{bold:true,color:SOFT}},{text:'What we will do',options:{bold:true,color:G}}],...rows.map(x=>[{text:x[0],options:{bold:true}},{text:x[1]}])],{x:.7,y:2,w:6.6,colW:[2.5,4.1],fontFace:F,fontSize:rows.length>3?17:19,color:INK,border:[{type:'none'},{type:'none'},{pt:1,color:'BFDCC1'},{type:'none'}],margin:[.09,.1,.09,0],valign:'middle'});
+    say(s,`Say: "${n}, this is what you told me, and this is how I want to support you."${goal?` Repeat the goal in the same words: "${goal}".`:''} Then ask: "Did I understand you correctly?" Listen fully.`);
+    // B: everything included
+    s=P.addSlide();s.background={color:PALE};title(s,`Your 3 month program, made for you`,.7,11.9,.5);
+    const home=cut(o.region,28),food=kid?'Made with your kidney doctor\'s advice':home?`From your own kitchen: ${home} food`:o.diet?`From your own kitchen, ${o.diet.split(' /')[0].toLowerCase()}`:'From your own kitchen';
+    const I=[['12 weekly coaching sessions','We meet once every week'],['WhatsApp support','Help between our sessions'],['Personal meal plan',food],['Personal exercise plan',heart?'After your heart doctor says okay':f.u.length?'After your doctor says okay':pr.includes('Joint pain')?'Gentle on your joints':'At your level, step by step'],['Daily routine plan',o.work?'Fits your work and family time':'Fits your day'],['Meditation',pr.includes('Poor sleep')?'For calm and better sleep':'For a calm mind'],['Vision board and goal',goal?'Your own goal, in front of you daily':'We write your goal together'],['Habit tracker',ed?'Small habits, no weight targets':'Small daily ticks, easy to follow'],['Weekly accountability','I walk with you, without blame']];
+    I.forEach((q,i)=>{const x=.7+(i%3)*4.02,y=1.65+Math.floor(i/3)*1.78;s.addShape(P.ShapeType.roundRect,{x,y,w:3.85,h:1.6,rectRadius:.12,fill:{color:'FFFFFF'}});
+      s.addText([{text:q[0],options:{bold:true,fontSize:21,color:G,breakLine:true}},{text:q[1],options:{fontSize:17,color:INK}}],{x:x+.22,y:y+.08,w:3.45,h:1.44,fontFace:F,valign:'middle',margin:0})});
+    say(s,`Do not read all nine. Choose two or three that matter most to ${n}${names.length?' ('+names.join(', ')+')':''}. Ask: "Do you think this will make a difference to you?" Then ask: "Is there anything here you feel you do not need?" WhatsApp timing: tell your working hours clearly.`);
+    // C: price and next step
+    const inr=x=>'₹'+Number(x).toLocaleString('en-IN'),m=Math.round(of.price/3),val=(of.value||'').trim();
+    s=P.addSlide();s.addShape(P.ShapeType.rect,{x:0,y:0,w:6.9,h:H,fill:{color:G}});
+    s.addText('Your 3 month program',{x:.7,y:.65,w:5.7,h:.6,fontFace:F,fontSize:26,bold:true,color:'CFEED4',margin:0});
+    if(val)s.addText([{text:'Total value',options:{fontSize:18,color:'CFEED4',breakLine:true}},{text:val,options:{fontSize:28,bold:true,color:'FFFFFF'}}],{x:.7,y:1.55,w:5.7,h:1.15,fontFace:F,valign:'top',margin:0});
+    s.addText([{text:'You pay',options:{fontSize:20,color:SUN,bold:true,breakLine:true}},{text:inr(of.price),options:{fontSize:66,bold:true,color:'FFFFFF'}}],{x:.7,y:3,w:5.7,h:1.95,fontFace:F,valign:'top',margin:0});
+    s.addText(`For all 3 months. It works out to about ${inr(m)} a month.`,{x:.7,y:5.1,w:5.7,h:.8,fontFace:F,fontSize:20,color:'FFFFFF',valign:'top',margin:0});
+    s.addText('Every body is different, so results also differ. This program supports your doctor\'s treatment.',{x:.7,y:6.35,w:5.7,h:.7,fontFace:F,fontSize:14,color:'CFEED4',valign:'top',margin:0});
+    const q=`Shall we start, ${n}?`;s.addText(q,{x:7.5,y:.65,w:5.2,h:1.3,fontFace:F,fontSize:size(q,38,5.2,1.25),bold:true,color:G,valign:'top',margin:0});
+    const st=[...(f.u.length?['Meet your doctor first. We begin after your doctor says okay']:[]),'Say yes to your health','Complete your payment','We fix your first session'];
+    const gap=st.length>3?.8:.9;st.forEach((t,i)=>{const y=2.15+i*gap;s.addText(String(i+1),{shape:P.ShapeType.ellipse,x:7.5,y,w:.58,h:.58,fill:{color:MID},fontFace:F,fontSize:20,bold:true,color:'FFFFFF',align:'center',valign:'middle',margin:0});s.addText(t,{x:8.3,y:y-.08,w:4.5,h:.74,fontFace:F,fontSize:t.length>40?18:22,color:INK,valign:'middle',margin:0})});
+    const y=2.15+st.length*gap+.05;s.addText('First session: ____________________',{x:7.5,y,w:5.2,h:.5,fontFace:F,fontSize:20,color:SOFT,margin:0});
+    const pay=!f.u.length&&/^https:\/\/\S+$/.test(of.link||'')?of.link:'';
+    s.addText(pay?[{text:'Join my program',options:{hyperlink:{url:pay},color:'0B2D1B'}}]:f.u.length?'Yes, after my doctor visit':'Yes, I am ready to start',{shape:P.ShapeType.roundRect,rectRadius:.15,x:7.5,y:6.2,w:5.2,h:.85,fill:{color:SUN},fontFace:F,fontSize:24,bold:true,color:'0B2D1B',align:'center',valign:'middle',margin:0,...(pay?{hyperlink:{url:pay}}:{})});
+    say(s,`${f.u.length?'This client needs a doctor today. Do not take payment before the doctor visit is done. ':''}Say the price calmly: "${inr(of.price)} for all 3 months." Then stay quiet and let ${n} speak first. If ${n} wants to think: "Of course. What would you like to think about?" Fix a day and time to talk again. If family must decide: "Shall I speak to both of you together?" Do not promise a cure or a fixed result.`);
+  }
+  async function make(c,f,link,offer){
     const P=new PptxGenJS();P.layout='LAYOUT_WIDE';P.title='Health plan';P.author='Dr. Preethi';P.company='';
     const o=c.intake,p=c.plan.p,n=c.name.trim().split(/\s+/)[0],kid=o.safety.includes('kid'),heart=o.safety.includes('heart'),pr=Brain.problems(o).filter(x=>M[x]),top=pr.slice(0,3);
     const title=(s,t,x=.7,w=6.1,y=.65)=>s.addText(t,{x,y,w,h:1.25,fontFace:F,fontSize:size(t,36,w,1.2),bold:true,color:G,valign:'top',margin:0});
@@ -113,6 +147,7 @@ window.Deck = (() => {
     if(link){s=P.addSlide();await side(s,'phone');title(s,'Just click a photo of your food');list(s,['Open your link','Take a photo of your meal','Tick what was on your plate','Tell me how you feel at night'],.7,2.1,6.2,2.8,24);
       s.addText([{text:'Open my daily food page',options:{hyperlink:{url:link},bold:true,color:'0054A6',fontSize:22}}],{x:.7,y:5.1,w:6.2,h:.6,fontFace:F,margin:0});
       s.addText('Ate junk food? It is okay. Share it, and we will fix it together.',{x:.7,y:6,w:6.2,h:.9,fontFace:F,fontSize:19,italic:true,color:SOFT,valign:'top',margin:0});say(s,'Open the link on the client\'s phone now and add one photo together.')}
+    if(offer&&offer.price>0)await offerSlides(P,o,n,pr,f,offer,{title,side,say});
     // 14 close
     s=P.addSlide();s.background={color:G};s.addImage({data:await photo('sunrise',W,5),x:0,y:2.5,w:W,h:5,altText:'Woman sitting peacefully at sunset'});
     s.addText(`${n}, you are not alone in this`,{x:.7,y:.5,w:11.9,h:1,fontFace:F,fontSize:size(`${n}, you are not alone in this`,44,11.9,.9),bold:true,color:'FFFFFF',margin:0});

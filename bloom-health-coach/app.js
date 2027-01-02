@@ -146,9 +146,23 @@ function showPlan(c){
 const pdfRow=c=>{const b=el('button',{c:'btn',on:()=>makePdf(c,b)},'Download client PDF');return el('div',{c:'row'},b,pptBtn(c,'btn b'))};
 const pptBtn=(c,k)=>{const b=el('button',{c:k,on:()=>makePpt(c,b)},'Download PPT to present');return b};
 let lib=null;const getLib=()=>lib||(lib=new Promise((a,b)=>{const s=el('script',{src:'pptxgen.bundle.js'});s.onload=a;s.onerror=()=>{lib=null;b(Error('lib'))};document.head.append(s)}));
+const OFFER={on:true,price:'15000',value:'₹25,000 to ₹30,000',link:''};
+async function askOffer(c){
+  let d={...OFFER};try{Object.assign(d,JSON.parse(localStorage.getItem('bloom_offer'))||{})}catch(e){}
+  const on=el('input',{type:'checkbox',id:'ofon',style:'width:22px;height:22px;flex:none'}),pr=el('input',{id:'ofp',inputmode:'numeric',maxlength:'9'}),va=el('input',{id:'ofv',maxlength:'40'}),li=el('input',{id:'ofl',type:'url',placeholder:'https://'}),er=el('p',{role:'alert',style:'color:var(--red)'}),
+    box=el('div',{},el('label',{},'Price for 3 months (₹)',pr),el('label',{},'Total value to show',va),el('label',{},'Payment link, if you have one',li));
+  on.checked=d.on;pr.value=d.price;va.value=d.value;li.value=d.link;box.hidden=!d.on;on.onchange=()=>box.hidden=!on.checked;
+  const body=el('div',{},el('label',{style:'display:flex;gap:10px;align-items:center'},on,'Add my program offer at the end'),box,er);
+  for(;;){if(!await ask('PPT for '+c.name,body,true,'Make PPT'))return null;
+    const v={on:on.checked,price:pr.value.replace(/[^0-9]/g,''),value:va.value.trim(),link:li.value.trim()};
+    if(v.on&&!+v.price){er.textContent='Please type the price.';await new Promise(r=>setTimeout(r,60));continue}
+    if(v.on&&v.link&&!/^https:\/\/\S+$/.test(v.link)){er.textContent='The payment link must start with https://';await new Promise(r=>setTimeout(r,60));continue}
+    try{localStorage.setItem('bloom_offer',JSON.stringify({...v,on:true}))}catch(e){}
+    return v.on?{...v,price:+v.price}:{price:0}}}
 async function makePpt(c,btn){
+  const of=await askOffer(c);if(!of)return;
   const keep=btn.textContent;btn.disabled=true;btn.textContent='Making PPT';
-  try{await getLib();const blob=await Deck.make(c,flags(c.intake),c.token&&!noTrack(c)?url(c):'');
+  try{await getLib();const blob=await Deck.make(c,flags(c.intake),c.token&&!noTrack(c)?url(c):'',of);
     const nm=c.name.replace(/[^A-Za-z0-9 ]/g,'').trim()||'Client '+(c.no||''),l=el('a',{href:URL.createObjectURL(blob),download:`Health Presentation ${nm}.pptx`});l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000);btn.textContent='PPT saved'}
   catch(e){console.error(e);btn.textContent='PPT did not save. Try again'}
   btn.disabled=false;setTimeout(()=>btn.textContent=keep,3000)}
