@@ -37,7 +37,7 @@ main{padding:28px 0 70px}
 </style>
 <header><div class="w"><div><h1>Bloom Health Coach</h1><p>Hare Krishna, Dr. Preethi</p></div>
 <div class="row" id="top" hidden style="margin-bottom:14px"><button class="btn b" id="out">Log out</button></div>
-<nav role="tablist" aria-label="Sections" id="nav" hidden><button role="tab" data-tab="analyse">Analyse</button><button role="tab" data-tab="clients">My clients</button><button role="tab" data-tab="following">Clients following</button><button role="tab" data-tab="transformation">Transformation</button></nav></div></header>
+<nav role="tablist" aria-label="Sections" id="nav" hidden><button role="tab" data-tab="analyse">Analyse</button><button role="tab" data-tab="clients">My clients</button><button role="tab" data-tab="following">Clients following</button><button role="tab" data-tab="transformation">Transformation</button><button role="tab" data-tab="payments">Payment pages</button></nav></div></header>
 <main class="w">
 <div class="msg" id="sys" role="status" hidden></div>
 <section id="login" style="max-width:420px">
@@ -147,6 +147,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:t
 .mini{background:none;border:0;text-decoration:underline;padding:4px 0;min-height:44px;font-weight:600;color:var(--mid)}
 </style>
 <section id="following" role="tabpanel" hidden><div class="two" style="margin:0"><h2>Clients following</h2><button class="btn b" data-ref>Refresh</button></div><p id="fsum" style="margin-top:8px"></p><div id="flist"></div></section>
+<section id="payments" role="tabpanel" hidden><h2>Payment pages</h2><div id="pbox"></div></section>
 <section id="transformation" role="tabpanel" hidden><h2>Transformation</h2><div id="tlist"></div></section>
 </main>
 <style>dialog{border:0;border-radius:20px;padding:24px;width:min(460px,calc(100vw - 30px));color:var(--ink);background:#fff}dialog::backdrop{background:#0b2d1bb0}dialog h3{margin-bottom:10px}dialog label{display:block;font-weight:600;margin-bottom:10px}</style>
@@ -158,6 +159,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:t
 <script src="lang.js"></script>
 <script src="pdf.js"></script>
 <script src="nudge.js"></script>
+<script src="idea.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

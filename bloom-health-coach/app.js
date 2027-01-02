@@ -8,7 +8,7 @@ const SAFE=[['preg','Pregnant'],['bf','Breastfeeding'],['kid','Kidney problem'],
 const chips=(box,list,pre)=>$(box).append(...list.map((x,i)=>{const [v,t]=Array.isArray(x)?x:[x,x];return el('label',{},el('input',{type:'checkbox',id:pre+i,value:v}),el('span',{},t))}));
 chips('problems',PROB,'p');chips('safety',SAFE,'s');
 const FIELDS=['name','phone','age','sex','height','weight','waist','lang','other','sys_','dia','fbs','pps','hba','labs','meds','allergy','history','diet','region','today','water','sleep','stress','energy','move','work','goal','hard'];
-let DATA=null,editing=null,view=null;
+let PAY=null,DATA=null,editing=null,view=null;
 /* form */
 const ticked=b=>[...$(b).querySelectorAll('input:checked')].map(x=>x.value);
 const read=()=>{const o={};FIELDS.forEach(k=>o[k]=$(k).value.trim());o.problems=ticked('problems');o.safety=ticked('safety');return o};
@@ -76,8 +76,8 @@ async function coach(a,p={}){
 }
 const why=e=>e&&e.code==='login'?'Please log in again.':'Client storage did not answer. Check your internet and press Refresh. After a quiet week it may be sleeping: open Supabase and press Restore on "Bloom Health Clients".';
 function draft(){let d=null;try{d=JSON.parse(sessionStorage.getItem('draft'))}catch(e){}if(d&&d.o){fill(d.o);editing=d.e||null;if(editing){$('only').hidden=false;$('ftitle').textContent='Update '+d.o.name}}}
-function bye(all){keepS(null);DATA=null;view=null;if(all){try{sessionStorage.removeItem('draft')}catch(e){}editing=null;$('form').reset();$('pres').hidden=true;$('flags').replaceChildren();prog('')}$('dlg').close();['clist','flist','tlist','plan'].forEach(i=>$(i).replaceChildren());[...TABS,'plan'].forEach(k=>$(k).hidden=true);$('nav').hidden=$('top').hidden=true;$('login').hidden=false}
-async function enter(){$('login').hidden=true;$('nav').hidden=$('top').hidden=false;$('le').hidden=true;tab(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'analyse');draft();await load()}
+function bye(all){keepS(null);DATA=null;view=null;if(all){try{sessionStorage.removeItem('draft')}catch(e){}editing=null;$('form').reset();$('pres').hidden=true;$('flags').replaceChildren();prog('')}$('dlg').close();['clist','flist','tlist','plan','pbox'].forEach(i=>$(i).replaceChildren());PAY=null;[...TABS,'plan'].forEach(k=>$(k).hidden=true);$('nav').hidden=$('top').hidden=true;$('login').hidden=false}
+async function enter(){$('login').hidden=true;$('nav').hidden=$('top').hidden=false;$('le').hidden=true;tab(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'analyse');draft();await load();if(location.hash==='#payments')showPay()}
 let first1=false;
 $('sw').onclick=()=>{first1=!first1;$('cw').hidden=!first1;$('co').required=first1;$('lh').textContent=first1?'Create your password':'Log in';$('pl').textContent=first1?'New password (10 letters or more)':'Password';$('pw').autocomplete=first1?'new-password':'current-password';$('lb').textContent=first1?'Create and log in':'Log in';$('sw').textContent=first1?'I already have a password':'First time? Create password';$('le').hidden=true};
 $('lf').onsubmit=async ev=>{ev.preventDefault();$('lb').disabled=true;$('le').hidden=true;const email=$('em').value.trim(),password=$('pw').value;
@@ -146,21 +146,23 @@ function showPlan(c){
 const pdfRow=c=>{const b=el('button',{c:'btn',on:()=>makePdf(c,b)},'Download client PDF');return el('div',{c:'row'},b,pptBtn(c,'btn b'))};
 const pptBtn=(c,k)=>{const b=el('button',{c:k,on:()=>makePpt(c,b)},'Download PPT to present');return b};
 let lib=null;const getLib=()=>lib||(lib=new Promise((a,b)=>{const s=el('script',{src:'pptxgen.bundle.js'});s.onload=a;s.onerror=()=>{lib=null;b(Error('lib'))};document.head.append(s)}));
-const OFFER={on:true,price:'15000',value:'₹25,000 to ₹30,000',link:''};
-async function askOffer(c){
-  let d={...OFFER};try{Object.assign(d,JSON.parse(localStorage.getItem('bloom_offer'))||{})}catch(e){}
-  const on=el('input',{type:'checkbox',id:'ofon',style:'width:22px;height:22px;flex:none'}),pr=el('input',{id:'ofp',inputmode:'numeric',maxlength:'9'}),va=el('input',{id:'ofv',maxlength:'40'}),li=el('input',{id:'ofl',type:'url',placeholder:'https://'}),er=el('p',{role:'alert',style:'color:var(--red)'}),
-    box=el('div',{},el('label',{},'Price for 3 months (₹)',pr),el('label',{},'Total value to show',va),el('label',{},'Payment link, if you have one',li));
-  on.checked=d.on;pr.value=d.price;va.value=d.value;li.value=d.link;box.hidden=!d.on;on.onchange=()=>box.hidden=!on.checked;
+const rs=n=>'₹'+Number(n).toLocaleString('en-IN'),pgUrl=p=>location.origin+location.pathname.replace(/[^/]*$/,'')+'pay.html#'+p.token,pgName=p=>rs(p.price)+', '+p.title+(p.for_name?' ('+p.for_name+')':''),tick=()=>new Promise(r=>setTimeout(r,60));
+async function askOffer(c,want){
+  const pages=((PAY&&PAY.pages)||[]).filter(p=>p.active&&(!p.client_id||p.client_id===c.id)),mine=want||pages.find(p=>p.client_id===c.id);
+  const on=el('input',{type:'checkbox',id:'ofon',style:'width:22px;height:22px;flex:none'}),sel=el('select',{id:'ofs'},el('option',{value:''},'No payment link'),pages.map(p=>el('option',{value:p.id},pgName(p))),el('option',{value:'own'},'I will enter my own link')),pr=el('input',{id:'ofp',inputmode:'numeric',maxlength:'9',value:'15000'}),va=el('input',{id:'ofv',maxlength:'40',value:'₹25,000 to ₹30,000'}),li=el('input',{id:'ofl',type:'url',placeholder:'https://'}),er=el('p',{role:'alert',style:'color:var(--red)'}),
+    lw=el('label',{},'Your payment link',li),man=el('div',{},el('label',{},'Price for 3 months (₹)',pr),el('label',{},'Total value to show',va),lw),sum=el('div',{c:'msg',hidden:''}),box=el('div',{},el('label',{},'Payment link',sel),sum,man);
+  const sync=()=>{const p=pages.find(x=>x.id===sel.value);man.hidden=!!p;sum.hidden=!p;lw.hidden=sel.value!=='own';if(p)sum.textContent=`The PPT will show ${rs(p.price)} for ${p.months} ${p.months>1?'months':'month'}, the same as the payment page.`};
+  on.checked=true;if(mine)sel.value=mine.id;sync();sel.onchange=sync;on.onchange=()=>box.hidden=!on.checked;
   const body=el('div',{},el('label',{style:'display:flex;gap:10px;align-items:center'},on,'Add my program offer at the end'),box,er);
   for(;;){if(!await ask('PPT for '+c.name,body,true,'Make PPT'))return null;
-    const v={on:on.checked,price:pr.value.replace(/[^0-9]/g,''),value:va.value.trim(),link:li.value.trim()};
-    if(v.on&&!+v.price){er.textContent='Please type the price.';await new Promise(r=>setTimeout(r,60));continue}
-    if(v.on&&v.link&&!/^https:\/\/\S+$/.test(v.link)){er.textContent='The payment link must start with https://';await new Promise(r=>setTimeout(r,60));continue}
-    try{localStorage.setItem('bloom_offer',JSON.stringify({...v,on:true}))}catch(e){}
-    return v.on?{...v,price:+v.price}:{price:0}}}
-async function makePpt(c,btn){
-  const of=await askOffer(c);if(!of)return;
+    if(!on.checked)return{price:0};
+    const p=pages.find(x=>x.id===sel.value);if(p)return{price:p.price,value:p.value,months:p.months,title:p.title,items:p.items,link:pgUrl(p)};
+    const v={price:+pr.value.replace(/[^0-9]/g,''),value:va.value.trim(),link:sel.value==='own'?li.value.trim():''};
+    er.textContent=!v.price?'Please type the price.':sel.value==='own'&&!/^https:\/\/\S+$/.test(v.link)?'The payment link must start with https://':v.value&&Idea.top(v.value)<=v.price?'The total value must be more than the price. Change it, or leave it empty.':'';
+    if(er.textContent){await tick();continue}
+    return v}}
+async function makePpt(c,btn,want){
+  if(!PAY)await loadPay();const of=await askOffer(c,want);if(!of)return;
   const keep=btn.textContent;btn.disabled=true;btn.textContent='Making PPT';
   try{await getLib();const blob=await Deck.make(c,flags(c.intake),c.token&&!noTrack(c)?url(c):'',of);
     const nm=c.name.replace(/[^A-Za-z0-9 ]/g,'').trim()||'Client '+(c.no||''),l=el('a',{href:URL.createObjectURL(blob),download:`Health Presentation ${nm}.pptx`});l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000);btn.textContent='PPT saved'}
@@ -178,6 +180,52 @@ async function makePdf(c,btn){
   try{const blob=await Pdf.make(c,l,!!c.token&&!noTrack(c)),nm=c.name.replace(/[^A-Za-z0-9 ]/g,'').trim()||'Client '+(c.no||''),a=el('a',{href:URL.createObjectURL(blob),download:`Health Plan ${nm} ${LN.find(x=>x[0]===l)[1]}.pdf`});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);btn.textContent='PDF saved'}
   catch(e){console.error(e);btn.textContent='PDF did not save. Try again';if(e&&e.code==='words')ask('This plan needs one small step',el('p',{},'This plan has lines that I do not have in Kannada or Hindi. Press Edit on this client, make the plan again here, and then download the PDF. English will work now.'),null)}
   btn.disabled=false;setTimeout(()=>btn.textContent=keep,3000)}
+
+/* payment pages */
+async function loadPay(){try{PAY=await coach('pay_list');return true}catch(e){sysmsg(why(e),true);return false}}
+async function showPay(){if(!await loadPay())return;if(!DATA)await load();sysmsg('');drawPay()}
+const ready=()=>!!PAY.set.upi;
+function drawPay(open){
+  const s=PAY.set,box=el('div',{id:'pform'}),b1=el('button',{c:'btn',id:'pidea',on:()=>ideaForm(box)},'Tell my idea'),b2=el('button',{c:'btn b',id:'pown',on:()=>pageForm(box,{title:'Personal Health Program',months:3,price:'',value:'',items:Idea.ALL,client:'',note:[]})},'Fill everything myself');
+  const row=p=>{const cp=el('button',{c:'btn b',on:()=>copy(pgUrl(p),cp)},'Copy link'),c=DATA&&DATA.clients.find(x=>x.id===p.client_id);
+    return el('div',{c:'fc'},el('h3',{},rs(p.price)+', '+p.title),el('p',{style:'margin:2px 0 10px;color:var(--soft)'},[c?'For '+c.name:'For any client',p.months+(p.months>1?' months':' month'),p.active?'Open':'Closed'].join(' | ')),
+      !p.link&&!s.upi&&p.active?el('p',{style:'color:var(--red)'},'This page cannot take payment yet. Add your UPI ID above.'):null,
+      el('div',{c:'row'},p.active?[el('button',{c:'btn',on:()=>toClient(p)},'Add to a client PPT'),cp,el('a',{c:'btn b',href:pgUrl(p),target:'_blank',rel:'noopener'},'Open page')]:null,el('button',{c:p.active?'btn r':'btn b',on:async()=>{if(p.active&&!await ask('Close this page?',el('p',{},'The link will stop working, also in PPTs you already sent. You can open it again later.'),true,'Close page'))return;try{PAY=await coach('pay_active',{id:p.id,on:!p.active});drawPay()}catch(e){sysmsg(why(e),true)}}},p.active?'Close page':'Open again')))};
+  $('pbox').replaceChildren(el('div',{c:'hero'},el('h3',{},'Where the money comes'),el('p',{style:'margin:6px 0 10px'},s.upi?`UPI ID: ${s.upi}${s.payee?', name: '+s.payee:''}`:'Add your UPI ID once. Every payment page will use it.'),el('button',{c:s.upi?'btn b':'btn',id:'pset',on:setPay},s.upi?'Change':'Add my UPI ID')),
+    el('h3',{},'Make a new payment page'),el('div',{c:'row',style:'margin:10px 0 16px'},b1,b2),box,
+    el('h3',{style:'margin-top:26px'},'My payment pages'),...(PAY.pages.length?PAY.pages.map(row):[el('p',{},'No pages yet.')]),
+    el('p',{style:'color:var(--soft);margin-top:16px'},'This app cannot see if a client has paid. Please check your bank or UPI app before you start the program.'));
+}
+async function setPay(){
+  const s=PAY.set,u=el('input',{id:'su',value:s.upi,placeholder:'name@bank',autocapitalize:'off',autocomplete:'off',spellcheck:'false',maxlength:'150'}),n=el('input',{id:'sn',value:s.payee,maxlength:'60'}),w=el('input',{id:'sw2',value:s.wa,inputmode:'tel',maxlength:'16'}),er=el('p',{role:'alert',style:'color:var(--red)'});
+  const body=el('div',{},el('label',{},'UPI ID',u),el('label',{},'Name shown in the UPI app',n),el('label',{},'Your WhatsApp number, for payment screenshots',w),el('p',{style:'color:var(--soft)'},'Clients will see these on the payment page. Never type your UPI PIN, OTP or password here.'),er);
+  for(;;){if(!await ask('Where the money comes',body,true,'Save'))return;
+    const v={upi:u.value.trim(),payee:n.value.trim(),wa:w.value.trim()?tel(w.value):''};
+    er.textContent=v.upi&&!/^[A-Za-z0-9._-]{2,100}@[A-Za-z][A-Za-z0-9.-]{1,60}$/.test(v.upi)?'This UPI ID does not look right. It should be like name@bank.':v.wa&&!/^\d{10,15}$/.test(v.wa)?'Please check the WhatsApp number.':'';
+    if(er.textContent){await tick();continue}
+    try{PAY=await coach('pay_set',v);drawPay()}catch(e){sysmsg(why(e),true)}return}}
+function ideaForm(box){
+  const t=el('textarea',{id:'pi',rows:'4',maxlength:'1500',placeholder:'Example: For Lakshmi, 3 month PCOS program, 12 sessions, meal plan, WhatsApp support, price 15000, value 30000'}),er=el('p',{role:'alert',style:'color:var(--red)'});
+  box.replaceChildren(el('label',{style:'font-weight:600'},'Write your idea in simple words',t),el('div',{c:'row',style:'margin-top:10px'},el('button',{c:'btn',id:'pmk',on:()=>{if(t.value.trim().length<5){er.textContent='Please write your idea first.';return}pageForm(box,Idea.read(t.value,DATA?DATA.clients:[]))}},'Make the page')),er);t.focus()}
+function pageForm(box,v){
+  const F=(l,h,x)=>el('label',{},l,h?el('small',{},h):null,x),ti=el('input',{id:'pt',maxlength:'80',value:v.title}),mo=el('input',{id:'pm',type:'number',min:'1',max:'24',value:v.months}),pr=el('input',{id:'pp',inputmode:'numeric',maxlength:'10',value:v.price}),va=el('input',{id:'pv',maxlength:'40',value:v.value}),li=el('input',{id:'plink',type:'url',placeholder:'https://'}),it=el('textarea',{id:'px',rows:'9',maxlength:'900'}),cl=el('select',{id:'pc'},el('option',{value:''},'Any client'),(DATA?DATA.clients:[]).map(c=>el('option',{value:c.id},c.name+' ('+c.no+')'))),er=el('p',{role:'alert',style:'color:var(--red)'});
+  it.value=v.items.join('\n');cl.value=v.client;
+  const go=el('button',{c:'btn',id:'pgo',on:async()=>{
+    const items=[...new Set(it.value.split('\n').map(x=>x.trim()).filter(Boolean))],price=+pr.value.replace(/[^0-9]/g,''),c=DATA&&DATA.clients.find(x=>x.id===cl.value),p={title:ti.value.trim(),months:Math.round(+mo.value),price,value:va.value.trim(),items,client_id:cl.value,for_name:c?first(c).slice(0,40):'',link:li.value.trim()};
+    er.textContent=p.title.length<2?'Please type the program name.':!price?'Please type the price.':price>1000000?'The price is too big. Please check it.':!(p.months>=1&&p.months<=24)?'Please type 1 to 24 months.':!items.length?'Please write what the client will get.':items.length>9?'Please keep 9 things or less.':items.some(x=>x.length>80)?'Please keep each line short.':p.value&&Idea.top(p.value)<=price?'The total value must be more than the price. Change it, or leave it empty.':p.link&&!/^https:\/\/\S+$/.test(p.link)?'The payment link must start with https://':!p.link&&!ready()?'First add your UPI ID above, or paste a payment link here.':'';
+    if(er.textContent)return;
+    go.disabled=true;go.textContent='Making the page';
+    try{const n=await coach('pay_save',p);await loadPay();drawPay();await made(n)}catch(e){er.textContent='The page is not saved. '+why(e);go.disabled=false;go.textContent='Create payment link'}}},'Create payment link');
+  box.replaceChildren(v.note.length?el('div',{c:'msg'},el('b',{},'Please check these'),ul(v.note)):'',el('div',{c:'ask'},F('Program name','',ti),F('For which client?','Their first name will show on the page',cl),F('Price (₹)','Full amount for all months',pr),F('Months','',mo),F('Total value','You can leave it empty',va),F('Razorpay or other payment link','Only if you have one. If empty, your UPI ID is used',li),el('label',{c:'full'},'What the client will get',el('small',{},'One thing in one line, 9 or less'),it)),go,er);box.scrollIntoView({block:'nearest'})}
+async function made(p){
+  const cp=el('button',{c:'btn b',type:'button',on:()=>copy(pgUrl(p),cp)},'Copy link');
+  const body=el('div',{},el('p',{},`${rs(p.price)}, ${p.title}`),el('p',{},el('a',{c:'link',href:pgUrl(p),target:'_blank',rel:'noopener'},'Open the payment page')),el('div',{c:'row',style:'margin-bottom:14px'},cp),el('b',{},"Do you want to add it to a client's PPT?"));
+  if(await ask('Your payment link is ready',body,true,'Yes, add to PPT'))await toClient(p)}
+async function toClient(p){
+  const L=(DATA?DATA.clients:[]).filter(c=>c.plan&&c.plan.p&&(!p.client_id||c.id===p.client_id));
+  if(!L.length){await tick();ask('No plan yet',el('p',{},'First make a plan for this client in Analyse. Then you can add the payment page to the PPT.'),null);return}
+  let c=L[0];if(L.length>1){const s=el('select',{id:'tc'},L.map(x=>el('option',{value:x.id},x.name+' ('+x.no+')')));await tick();if(!await ask('Which client?',el('label',{},'Client',s),true,'Next'))return;c=L.find(x=>x.id===s.value)}
+  await tick();const b=el('button');await makePpt(c,b,p);if(b.textContent)sysmsg(b.textContent+': '+c.name,/not/.test(b.textContent));scrollTo(0,0)}
 
 /* dialogs */
 let dres=null;
@@ -247,10 +295,10 @@ async function reading(c){
 }
 
 /* tabs */
-const TABS=['analyse','clients','following','transformation'];
+const TABS=['analyse','clients','following','transformation','payments'];
 function tab(t){[...TABS,'plan'].forEach(k=>$(k).hidden=k!==t);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(t==='plan'?'clients':t)));if(TABS.includes(t))try{history.replaceState(null,'','#'+t)}catch(e){}}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.dataset.tab!=='analyse')load()});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ses&&TABS.includes(h))tab(h)});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.dataset.tab==='payments')showPay();else if(b.dataset.tab!=='analyse')load()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ses&&TABS.includes(h)){tab(h);if(h==='payments')showPay()}});
 ses?enter():bye();
 setInterval(()=>{if(!document.hidden&&DATA&&!$('dlg').open&&($('analyse').hidden&&$('plan').hidden)&&!document.querySelector('.pics:not([hidden])')&&document.activeElement!==$('find'))load()},180000);
 }
